@@ -9,6 +9,8 @@ val keystoreProperties = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+val hasReleaseKeystore: Boolean = keystoreProperties.containsKey("storeFile")
+
 private fun Properties.required(key: String): String =
     getProperty(key) ?: error("Missing $key in keystore.properties")
 
@@ -29,12 +31,15 @@ android {
     }
 
     signingConfigs {
-        create("release")
-        getByName("release") {
-            storeFile = rootProject.file(keystoreProperties.required("storeFile"))
-            storePassword = keystoreProperties.required("storePassword")
-            keyAlias = keystoreProperties.required("keyAlias")
-            keyPassword = keystoreProperties.required("keyPassword")
+        create("release") {
+            // Only configured when keystore.properties exists, so a plain
+            // checkout (or CI without secrets) can still build.
+            if (hasReleaseKeystore) {
+                storeFile = rootProject.file(keystoreProperties.required("storeFile"))
+                storePassword = keystoreProperties.required("storePassword")
+                keyAlias = keystoreProperties.required("keyAlias")
+                keyPassword = keystoreProperties.required("keyPassword")
+            }
         }
     }
 
@@ -48,7 +53,7 @@ android {
             // so the release build stays unminified until that is fixed upstream.
             isMinifyEnabled = false
             isShrinkResources = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
         }
     }
     compileOptions {
