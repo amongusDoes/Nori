@@ -384,4 +384,12 @@
     <string name="visualizer_channel_description">Reads system audio while the Visualizer widget is active</string>
     <string name="depth_wallpaper_default_name">Depth wallpaper</string>
     <string name="workshop_untitled_rice">Untitled rice</string>
+    <string name="wallpaper_landscape_separate">Fond d\'écran paysage distinct</string>
+    <string name="wallpaper_landscape_separate_off">En mode paysage, le fond portrait est utilisé</string>
+    <string name="wallpaper_landscape_separate_on_here">Choisissez-en un ci-dessous, il ne s\'applique qu\'en paysage</string>
+    <string name="wallpaper_landscape_separate_on_rotate">Passez en mode paysage, puis choisissez-en un</string>
+    <string name="wallpaper_landscape_scaling">Mise à l\'échelle en paysage</string>
+    <string name="wallpaper_landscape_fill">Remplir</string>
+    <string name="wallpaper_landscape_fit">Ajuster</string>
+    <string name="wallpaper_landscape_fit_hint">Remplir recadre pour couvrir l\'écran. Ajuster affiche l\'image entière sur une copie floue.</string>
 </resources>

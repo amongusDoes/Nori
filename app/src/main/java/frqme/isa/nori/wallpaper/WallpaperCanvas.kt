@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -35,6 +36,7 @@ fun WallpaperCanvas(
     modifier: Modifier = Modifier,
     blurRadius: () -> Float = { preset.blurRadius },
     grainIntensity: Float = preset.grainIntensity,
+    fit: WallpaperFit = WallpaperFit.FILL,
 ) {
     val density = LocalDensity.current
 
@@ -54,7 +56,7 @@ fun WallpaperCanvas(
                     }
                 },
         ) {
-            WallpaperSourceLayer(source = preset.source, modifier = Modifier.fillMaxSize())
+            WallpaperSourceLayer(source = preset.source, fit = fit, modifier = Modifier.fillMaxSize())
         }
 
         if (grainIntensity > 0f) {
@@ -66,6 +68,7 @@ fun WallpaperCanvas(
 @Composable
 private fun WallpaperSourceLayer(
     source: WallpaperSource,
+    fit: WallpaperFit = WallpaperFit.FILL,
     modifier: Modifier = Modifier,
 ) {
     when (source) {
@@ -76,7 +79,7 @@ private fun WallpaperSourceLayer(
             modifier = modifier,
         )
 
-        is WallpaperSource.ImageUri -> StillImageWallpaper(uri = source.uri, modifier = modifier)
+        is WallpaperSource.ImageUri -> StillImageWallpaper(uri = source.uri, fit = fit, modifier = modifier)
 
         // The cutout is not part of the wallpaper layer; WidgetLayer places it
         // between the clock and the rest of the home UI.
@@ -97,6 +100,7 @@ private fun WallpaperSourceLayer(
 @Composable
 private fun StillImageWallpaper(
     uri: Uri,
+    fit: WallpaperFit = WallpaperFit.FILL,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -111,7 +115,24 @@ private fun StillImageWallpaper(
         }.getOrNull()?.asImageBitmap()
     }
 
-    if (bitmap != null) {
+    if (bitmap != null && fit == WallpaperFit.FIT) {
+        // Whole image, centered, over a dimmed + blurred copy that fills the gaps.
+        Box(modifier) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(36.dp),
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f)))
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    } else if (bitmap != null) {
         Image(
             bitmap = bitmap,
             contentDescription = null,

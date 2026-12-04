@@ -89,3 +89,12 @@ private val STARTER_WALLPAPERS: List<WallpaperPreset> = listOf(
 fun starterWallpaperPresets(): List<WallpaperPreset> = STARTER_WALLPAPERS
 
 fun fallbackWallpaperPreset(): WallpaperPreset = STARTER_WALLPAPERS.first()
+
+/** How still wallpapers are scaled to the screen. */
+enum class WallpaperFit {
+    /** Crop the image so it covers the whole screen. */
+    FILL,
+
+    /** Show the whole image over a blurred copy of itself. */
+    FIT,
+}

@@ -384,4 +384,12 @@
     <string name="visualizer_channel_description">Reads system audio while the Visualizer widget is active</string>
     <string name="depth_wallpaper_default_name">Depth wallpaper</string>
     <string name="workshop_untitled_rice">Untitled rice</string>
+    <string name="wallpaper_landscape_separate">Отдельные обои для альбомной ориентации</string>
+    <string name="wallpaper_landscape_separate_off">В альбомной ориентации используются обои портретной</string>
+    <string name="wallpaper_landscape_separate_on_here">Выберите обои ниже, они применяются только в альбомной ориентации</string>
+    <string name="wallpaper_landscape_separate_on_rotate">Поверните телефон в альбомную ориентацию и выберите обои</string>
+    <string name="wallpaper_landscape_scaling">Масштаб в альбомной ориентации</string>
+    <string name="wallpaper_landscape_fill">Заполнить</string>
+    <string name="wallpaper_landscape_fit">Вписать</string>
+    <string name="wallpaper_landscape_fit_hint">«Заполнить» обрезает изображение, чтобы покрыть экран. «Вписать» показывает его целиком поверх размытой копии.</string>
 </resources>

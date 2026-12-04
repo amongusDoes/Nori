@@ -1,5 +1,6 @@
 package frqme.isa.nori.settings
 
+import frqme.isa.nori.wallpaper.WallpaperFit
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,6 +52,10 @@ data class LauncherSettings(
     val iconCornerRadius: Float = 14f,
     val activeWallpaperId: String = "wall-1",
     val hiddenWallpaperIds: Set<String> = emptySet(),
+    /** Wallpaper used in landscape. null means landscape reuses the portrait wallpaper. */
+    val landscapeWallpaperId: String? = null,
+    /** How still wallpapers are scaled in landscape. */
+    val landscapeWallpaperFit: WallpaperFit = WallpaperFit.FILL,
     val homeIconsEnabled: Boolean = false,
     /** Number of home pages. Old installs keep their single page. */
     val homePageCount: Int = 1,
@@ -109,6 +114,10 @@ class LauncherSettingsStore(context: Context) {
                 ?.filter { it.isNotBlank() }
                 ?.toSet()
                 ?: emptySet(),
+            landscapeWallpaperId = prefs.getString("landscapeWallpaperId", null)?.takeIf { it.isNotBlank() },
+            landscapeWallpaperFit = runCatching {
+                WallpaperFit.valueOf(prefs.getString("landscapeWallpaperFit", WallpaperFit.FILL.name)!!)
+            }.getOrDefault(WallpaperFit.FILL),
             homeIconsEnabled = prefs.getBoolean("homeIconsEnabled", false),
             homePageCount = normalizeHomePageCount(prefs.getInt("homePageCount", 1)),
             homeIconSize = prefs.getFloat("homeIconSize", 48f).coerceIn(28f, 80f),
@@ -139,6 +148,8 @@ class LauncherSettingsStore(context: Context) {
             .putFloat("iconCornerRadius", settings.iconCornerRadius.coerceIn(0f, 24f))
             .putString("activeWallpaperId", settings.activeWallpaperId)
             .putString("hiddenWallpaperIds", settings.hiddenWallpaperIds.joinToString(","))
+            .putString("landscapeWallpaperId", settings.landscapeWallpaperId)
+            .putString("landscapeWallpaperFit", settings.landscapeWallpaperFit.name)
             .putBoolean("homeIconsEnabled", settings.homeIconsEnabled)
             .putInt("homePageCount", normalizeHomePageCount(settings.homePageCount))
             .putFloat("homeIconSize", settings.homeIconSize.coerceIn(28f, 80f))

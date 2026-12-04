@@ -205,6 +205,10 @@ import frqme.isa.nori.wallpaper.WallpaperSource
 import frqme.isa.nori.wallpaper.fallbackWallpaperPreset
 import frqme.isa.nori.wallpaper.starterWallpaperPresets
 import frqme.isa.nori.wallpaper.WallpaperCanvas
+import frqme.isa.nori.wallpaper.WallpaperFit
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import frqme.isa.nori.settings.LauncherSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -291,6 +295,11 @@ fun NoriLauncherRoot(
     val presets = starterWallpaperPresets() + customPresets + generatedPresets
     val settingsStore = rememberLauncherSettingsStore()
     val settings = settingsStore.saved
+    // Landscape can have its own wallpaper. While it does, every wallpaper
+    // action (switcher, manager, picker) targets that one instead of portrait.
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val landscapeId = if (isLandscape) settings.landscapeWallpaperId else null
+    val orientationWallpaperId = landscapeId ?: settings.activeWallpaperId
     var onboardingStep by remember {
         mutableStateOf<OnboardingStep?>(
             if (settingsStore.saved.hasCompletedOnboarding) null else OnboardingStep.LONG_PRESS,
@@ -356,7 +365,13 @@ fun NoriLauncherRoot(
         uri?.let {
             CustomWallpapers.addFromUri(context, it)?.let { newPreset ->
                 customPresets = CustomWallpapers.load(context)
-                settingsStore.save(settingsStore.saved.copy(activeWallpaperId = newPreset.id, hiddenWallpaperIds = settingsStore.saved.hiddenWallpaperIds - newPreset.id))
+                val savedNow = settingsStore.saved
+                val withNew = if (landscapeId != null) {
+                    savedNow.copy(landscapeWallpaperId = newPreset.id)
+                } else {
+                    savedNow.copy(activeWallpaperId = newPreset.id)
+                }
+                settingsStore.save(withNew.copy(hiddenWallpaperIds = savedNow.hiddenWallpaperIds - newPreset.id))
             }
         }
     }
@@ -429,10 +444,10 @@ fun NoriLauncherRoot(
         }
     }
 
-    val activePreset = presets.firstOrNull { it.id == settings.activeWallpaperId }
+    val activePreset = presets.firstOrNull { it.id == orientationWallpaperId }
         ?: presets.firstOrNull()
         ?: fallbackWallpaperPreset()
-    val activeIndex = presets.indexOfFirst { it.id == settings.activeWallpaperId }.coerceAtLeast(0)
+    val activeIndex = presets.indexOfFirst { it.id == orientationWallpaperId }.coerceAtLeast(0)
     val activeVisibleIndex = visiblePresets
         .indexOfFirst { it.id == (activePreset?.id ?: "") }
         .coerceAtLeast(0)
@@ -464,19 +479,21 @@ fun NoriLauncherRoot(
         label = "depth-scan-alpha",
     )
 
+    fun withOrientationWallpaper(base: LauncherSettings, id: String): LauncherSettings =
+        if (landscapeId != null) base.copy(landscapeWallpaperId = id) else base.copy(activeWallpaperId = id)
+
     fun setActiveWallpaper(index: Int) {
         if (presets.isEmpty()) return
         val safe = index.coerceIn(0, presets.lastIndex)
-        settingsStore.save(settingsStore.saved.copy(activeWallpaperId = presets[safe].id))
+        settingsStore.save(withOrientationWallpaper(settingsStore.saved, presets[safe].id))
     }
 
     fun setActiveWallpaper(id: String) {
         val preset = presets.firstOrNull { it.id == id } ?: return
+        val base = settingsStore.saved
         settingsStore.save(
-            settingsStore.saved.copy(
-                activeWallpaperId = preset.id,
-                hiddenWallpaperIds = settingsStore.saved.hiddenWallpaperIds - preset.id,
-            ),
+            withOrientationWallpaper(base, preset.id)
+                .copy(hiddenWallpaperIds = base.hiddenWallpaperIds - preset.id),
         )
     }
 
@@ -488,6 +505,9 @@ fun NoriLauncherRoot(
         var next = current.copy(hiddenWallpaperIds = nextHidden)
         if (hidden && id == current.activeWallpaperId) {
             next = next.copy(activeWallpaperId = remaining.first().id)
+        }
+        if (hidden && id == current.landscapeWallpaperId) {
+            next = next.copy(landscapeWallpaperId = remaining.first().id)
         }
         settingsStore.save(next)
     }
@@ -508,6 +528,7 @@ fun NoriLauncherRoot(
         settingsStore.save(
             current.copy(
                 activeWallpaperId = nextActive,
+                landscapeWallpaperId = if (id == current.landscapeWallpaperId) null else current.landscapeWallpaperId,
                 hiddenWallpaperIds = current.hiddenWallpaperIds - id,
             ),
         )
@@ -1555,6 +1576,7 @@ fun NoriLauncherRoot(
                         base.blurRadius + controller.progress.value * 6f
                     },
                     grainIntensity = 0f,
+                    fit = if (isLandscape) settings.landscapeWallpaperFit else WallpaperFit.FILL,
                     onAnimationEnd = {
                         irisTargetId?.let { setActiveWallpaper(it) }
                         irisAnimating = false
@@ -2925,6 +2947,18 @@ fun NoriLauncherRoot(
                 hiddenIds = settings.hiddenWallpaperIds,
                 hazeState = hazeState,
                 accent = accent,
+                isLandscape = isLandscape,
+                separateLandscape = settings.landscapeWallpaperId != null,
+                landscapeFit = settings.landscapeWallpaperFit,
+                onSeparateLandscapeChange = { enabled ->
+                    val cur = settingsStore.saved
+                    settingsStore.save(
+                        cur.copy(landscapeWallpaperId = if (enabled) cur.activeWallpaperId else null),
+                    )
+                },
+                onLandscapeFitChange = { fit ->
+                    settingsStore.save(settingsStore.saved.copy(landscapeWallpaperFit = fit))
+                },
                 onBack = {
                     wallpaperManagerOpen = false
                     if (wallpaperReturnsToSettings) settingsOpen = true
