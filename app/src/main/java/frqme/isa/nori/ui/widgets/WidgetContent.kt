@@ -1,5 +1,13 @@
 package frqme.isa.nori.ui.widgets
 
+import frqme.isa.nori.wallpaper.WallpaperLuminance
+import frqme.isa.nori.wallpaper.WallpaperBackdrop
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.animation.animateColorAsState
 import android.appwidget.AppWidgetHost
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -223,13 +231,51 @@ private fun ClockWidget(
         (size.width.value * 0.055f).coerceIn(8f, 14f) * item.clockScale
         ).sp
 
+    // Pick the ink from the wallpaper that is actually behind the clock, not
+    // from the palette's accent colors (a white wallpaper with purple art
+    // would otherwise get white text).
+    val context = LocalContext.current
+    val windowSize = LocalWindowInfo.current.containerSize
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val backdropPreset = WallpaperBackdrop.preset
+    val backdropFit = WallpaperBackdrop.fit
+    var backdropLuma by remember { mutableStateOf<Float?>(null) }
+    val boundsKey = bounds?.let {
+        listOf((it.left / 24f).toInt(), (it.top / 24f).toInt(), (it.right / 24f).toInt(), (it.bottom / 24f).toInt())
+    }
+    LaunchedEffect(backdropPreset, backdropFit, boundsKey, windowSize) {
+        val b = bounds
+        backdropLuma = if (b != null && backdropPreset != null) {
+            WallpaperLuminance.average(context, backdropPreset, backdropFit, windowSize, b)
+        } else {
+            null
+        }
+    }
     val averageTone = remember(palette) {
         if (palette.isEmpty()) 50.0 else palette.map { Hct.fromInt(it).tone }.average()
     }
-    val paperColor = if (averageTone > 55.0) Color(0xFF0B0F14) else Color(0xFFF8FAFC)
-    val shadow = TextStyle(
-        shadow = Shadow(color = Color.Black.copy(alpha = 0.35f), blurRadius = 12f),
+    val autoDark = backdropLuma?.let { it > 0.55f } ?: (averageTone > 55.0)
+    val darkInk = when (item.clockColor) {
+        ClockColor.AUTO -> autoDark
+        ClockColor.LIGHT -> false
+        ClockColor.DARK -> true
+    }
+    val ink by animateColorAsState(
+        targetValue = if (darkInk) Color(0xFF0B0F14) else Color(0xFFF8FAFC),
+        label = "clock-ink",
     )
+    val paperColor = ink
+    val shadow = TextStyle(
+        shadow = Shadow(
+            color = if (darkInk) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.35f),
+            blurRadius = 12f,
+        ),
+    )
+
+    val fontVersion = ClockFonts.version
+    val customFamily = remember(fontVersion) { ClockFonts.familyOrNull(context) }
+    val useCustomFont = item.clockFont == ClockFont.CUSTOM && customFamily != null
+    val clockFamily: FontFamily = if (useCustomFont) customFamily!! else FontFamily.SansSerif
 
     val face: @Composable () -> Unit = {
         when (item.clockTheme) {
@@ -244,6 +290,8 @@ private fun ClockWidget(
                 dateSize = dateSize,
                 shadow = shadow,
                 hazeState = hazeState,
+                fontFamily = clockFamily,
+                spaced = useCustomFont,
             )
 
             ClockTheme.MATERIAL -> ClockFace(
@@ -257,23 +305,28 @@ private fun ClockWidget(
                 dateSize = dateSize,
                 shadow = shadow,
                 hazeState = hazeState,
+                fontFamily = clockFamily,
+                spaced = useCustomFont,
             )
 
             ClockTheme.GLASS -> ClockFace(
                 item = item,
                 time = timeText,
                 date = dateText,
-                color = Color.White,
-                secondary = Color.White.copy(alpha = 0.75f),
+                color = ink,
+                secondary = ink.copy(alpha = 0.75f),
                 weight = FontWeight.Light,
                 timeSize = timeSize.sp,
                 dateSize = dateSize,
                 shadow = shadow,
                 hazeState = hazeState,
+                fontFamily = clockFamily,
+                spaced = useCustomFont,
             )
         }
     }
 
+    Box(Modifier.fillMaxSize().onGloballyPositioned { bounds = it.boundsInRoot() }) {
     when (item.clockTheme) {
         ClockTheme.PAPER -> Box(
             Modifier.fillMaxSize(),
@@ -307,6 +360,7 @@ private fun ClockWidget(
             tintAlpha = 0.15f,
         ) { face() }
     }
+    }
 }
 
 /** Frosts the numbers themselves, not the widget frame. */
@@ -322,6 +376,8 @@ private fun ClockFace(
     dateSize: TextUnit,
     shadow: TextStyle,
     hazeState: HazeState,
+    fontFamily: FontFamily,
+    spaced: Boolean,
 ) {
     val numbers: @Composable () -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -330,10 +386,10 @@ private fun ClockFace(
                     text = time,
                     color = color,
                     style = shadow,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                    fontFamily = fontFamily,
                     fontWeight = weight,
                     fontSize = timeSize,
-                    letterSpacing = (-1.5f * item.clockScale).sp,
+                    letterSpacing = if (spaced) (3f * item.clockScale).sp else (-1.5f * item.clockScale).sp,
                 )
             }
             if (date.isNotEmpty()) {
@@ -342,7 +398,9 @@ private fun ClockFace(
                     text = date,
                     color = secondary,
                     style = shadow,
+                    fontFamily = fontFamily,
                     fontSize = dateSize,
+                    letterSpacing = if (spaced) 2.sp else TextUnit.Unspecified,
                 )
             }
         }

@@ -1,5 +1,9 @@
 package frqme.isa.nori.ui.widgets
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -134,6 +138,20 @@ fun WidgetEditorSheet(
     var tab by remember { mutableIntStateOf(0) }
     val editScrollState = rememberScrollState()
     val selected = items.firstOrNull { it.id == selectedId }
+    val context = LocalContext.current
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            if (ClockFonts.importFrom(context, uri)) {
+                selected?.let { onChange(it.copy(clockFont = ClockFont.CUSTOM)) }
+            } else {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.widget_editor_clock_font_import_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
 
     Box(
         modifier
@@ -449,6 +467,48 @@ fun WidgetEditorSheet(
                                     ) { onChange(selected.copy(clockTheme = theme)) }
                                 }
                             }
+
+                            Spacer(Modifier.height(10.dp))
+                            Text(text = stringResource(R.string.widget_editor_clock_text_color), color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ClockColor.entries.forEach { c ->
+                                    GlassChip(
+                                        label = c.label,
+                                        active = selected.clockColor == c,
+                                    ) { onChange(selected.copy(clockColor = c)) }
+                                }
+                            }
+
+                            Spacer(Modifier.height(10.dp))
+                            Text(text = stringResource(R.string.widget_editor_clock_font), color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GlassChip(
+                                    label = ClockFont.SYSTEM.label,
+                                    active = selected.clockFont == ClockFont.SYSTEM,
+                                ) { onChange(selected.copy(clockFont = ClockFont.SYSTEM)) }
+                                GlassChip(
+                                    label = ClockFont.CUSTOM.label,
+                                    active = selected.clockFont == ClockFont.CUSTOM,
+                                ) {
+                                    if (ClockFonts.hasCustom(context)) {
+                                        onChange(selected.copy(clockFont = ClockFont.CUSTOM))
+                                    } else {
+                                        fontPicker.launch(arrayOf("*/*"))
+                                    }
+                                }
+                                GlassChip(
+                                    label = stringResource(R.string.widget_editor_clock_font_import),
+                                    active = false,
+                                ) { fontPicker.launch(arrayOf("*/*")) }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.widget_editor_clock_font_hint),
+                                color = Color.White.copy(alpha = 0.44f),
+                                fontSize = 10.sp,
+                            )
 
                             Spacer(Modifier.height(10.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

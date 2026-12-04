@@ -1,6 +1,6 @@
 <resources>
     <!-- App name -->
-    <string name="app_name">Nori</string>
+    <string name="app_name">Hina</string>
 
     <!-- Onboarding -->
     <string name="onboarding_press_hold_here">↓  PRESSIONE E SEGURE AQUI</string>
@@ -10,8 +10,8 @@
     <string name="onboarding_hold_for_wallpapers">Segure na tela inicial para abrir os papéis de parede. É só isso.</string>
     <string name="onboarding_skip">Pular</string>
     <string name="onboarding_step_2">2</string>
-    <string name="onboarding_make_default">Tornar o Nori sua tela inicial?</string>
-    <string name="onboarding_set_default_desc">Defina o Nori como o app de tela inicial padrão para que cada toque no botão Home traga você para cá.</string>
+    <string name="onboarding_make_default">Tornar o Hina sua tela inicial?</string>
+    <string name="onboarding_set_default_desc">Defina o Hina como o app de tela inicial padrão para que cada toque no botão Home traga você para cá.</string>
     <string name="onboarding_not_now">Agora não</string>
 
     <!-- Home screen / Cube -->
@@ -30,7 +30,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Configurações</string>
-    <string name="settings_subtitle">Deixe o Nori do seu jeito</string>
+    <string name="settings_subtitle">Deixe o Hina do seu jeito</string>
     <string name="settings_drawer_style">Estilo da gaveta</string>
     <string name="settings_parallax_intensity">Intensidade do parallax</string>
     <string name="settings_parallax_percent">%1$d%%</string>
@@ -42,9 +42,9 @@
     <string name="settings_default_icon_size">Tamanho padrão dos ícones</string>
     <string name="settings_icon_size_dp">%1$d dp</string>
     <string name="settings_about">Sobre</string>
-    <string name="settings_about_name">Nori</string>
+    <string name="settings_about_name">Hina</string>
     <string name="settings_about_version">Launcher · v0.1.0</string>
-    <string name="settings_set_default_launcher">Definir Nori como Launcher Padrão</string>
+    <string name="settings_set_default_launcher">Definir Hina como Launcher Padrão</string>
     <string name="settings_wallpaper_switcher">Seletor de papel de parede</string>
 
     <!-- Hidden apps -->
@@ -60,7 +60,7 @@
     <string name="wallpaper_marketplace">Marketplace</string>
     <string name="wallpaper_make_depth">Criar profundidade</string>
     <string name="wallpaper_delete_confirm_title">Excluir papel de parede?</string>
-    <string name="wallpaper_delete_confirm_message">Isso remove a imagem do Nori. Não pode ser desfeito.</string>
+    <string name="wallpaper_delete_confirm_message">Isso remove a imagem do Hina. Não pode ser desfeito.</string>
     <string name="wallpaper_delete">Excluir</string>
     <string name="wallpaper_cancel">Cancelar</string>
 
@@ -195,7 +195,7 @@
     <string name="dialog_not_now">Agora não</string>
 
     <!-- Toast / notifications -->
-    <string name="toast_audio_capture_on">Captura de áudio do sistema está ativada para o visualizador do Nori</string>
+    <string name="toast_audio_capture_on">Captura de áudio do sistema está ativada para o visualizador do Hina</string>
     <string name="marketplace_no_rices_search">No rices match "%1$s"</string>
     <string name="marketplace_delete_confirm_message">This removes the rice from the Theme Hub.</string>
     <string name="manage_rices_retry">Retry</string>
@@ -392,4 +392,9 @@
     <string name="wallpaper_landscape_fill">Preencher</string>
     <string name="wallpaper_landscape_fit">Ajustar</string>
     <string name="wallpaper_landscape_fit_hint">Preencher corta para cobrir a tela. Ajustar mostra a imagem inteira sobre uma cópia desfocada.</string>
+    <string name="widget_editor_clock_text_color">Cor do texto</string>
+    <string name="widget_editor_clock_font">Fonte</string>
+    <string name="widget_editor_clock_font_import">Importar fonte</string>
+    <string name="widget_editor_clock_font_import_failed">Esse arquivo não é uma fonte válida</string>
+    <string name="widget_editor_clock_font_hint">Importe um arquivo .ttf ou .otf, por exemplo Anurati da página do designer. Ele fica só neste celular.</string>
 </resources>

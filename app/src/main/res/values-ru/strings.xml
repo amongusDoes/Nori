@@ -1,6 +1,6 @@
 <resources>
     <!-- App name -->
-    <string name="app_name">Nori</string>
+    <string name="app_name">Hina</string>
 
     <!-- Onboarding -->
     <string name="onboarding_press_hold_here">↓  НАЖМИТЕ И УДЕРЖИВАЙТЕ ЗДЕСЬ</string>
@@ -10,8 +10,8 @@
     <string name="onboarding_hold_for_wallpapers">Удерживайте на главном экране, чтобы открыть обои. Вот и всё.</string>
     <string name="onboarding_skip">Пропустить</string>
     <string name="onboarding_step_2">2</string>
-    <string name="onboarding_make_default">Сделать Nori главным экраном?</string>
-    <string name="onboarding_set_default_desc">Установите Nori как приложение по умолчанию, чтобы каждое нажатие кнопки Домой приводило вас сюда.</string>
+    <string name="onboarding_make_default">Сделать Hina главным экраном?</string>
+    <string name="onboarding_set_default_desc">Установите Hina как приложение по умолчанию, чтобы каждое нажатие кнопки Домой приводило вас сюда.</string>
     <string name="onboarding_not_now">Не сейчас</string>
 
     <!-- Home screen / Cube -->
@@ -30,7 +30,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Настройки</string>
-    <string name="settings_subtitle">Сделайте Nori своим</string>
+    <string name="settings_subtitle">Сделайте Hina своим</string>
     <string name="settings_drawer_style">Стиль меню приложений</string>
     <string name="settings_parallax_intensity">Интенсивность параллакса</string>
     <string name="settings_parallax_percent">%1$d%%</string>
@@ -42,9 +42,9 @@
     <string name="settings_default_icon_size">Размер иконок по умолчанию</string>
     <string name="settings_icon_size_dp">%1$d dp</string>
     <string name="settings_about">О программе</string>
-    <string name="settings_about_name">Nori</string>
+    <string name="settings_about_name">Hina</string>
     <string name="settings_about_version">Launcher · v0.1.0</string>
-    <string name="settings_set_default_launcher">Установить Nori как лаунчер по умолчанию</string>
+    <string name="settings_set_default_launcher">Установить Hina как лаунчер по умолчанию</string>
     <string name="settings_wallpaper_switcher">Переключатель обоев</string>
 
     <!-- Hidden apps -->
@@ -60,7 +60,7 @@
     <string name="wallpaper_marketplace">Маркетплейс</string>
     <string name="wallpaper_make_depth">Создать глубину</string>
     <string name="wallpaper_delete_confirm_title">Удалить обои?</string>
-    <string name="wallpaper_delete_confirm_message">Это удалит изображение из Nori. Отменить нельзя.</string>
+    <string name="wallpaper_delete_confirm_message">Это удалит изображение из Hina. Отменить нельзя.</string>
     <string name="wallpaper_delete">Удалить</string>
     <string name="wallpaper_cancel">Отмена</string>
 
@@ -195,7 +195,7 @@
     <string name="dialog_not_now">Не сейчас</string>
 
     <!-- Toast / notifications -->
-    <string name="toast_audio_capture_on">Захват системного звука включен для визуализатора Nori</string>
+    <string name="toast_audio_capture_on">Захват системного звука включен для визуализатора Hina</string>
     <string name="marketplace_no_rices_search">No rices match "%1$s"</string>
     <string name="marketplace_delete_confirm_message">This removes the rice from the Theme Hub.</string>
     <string name="manage_rices_retry">Retry</string>
@@ -392,4 +392,9 @@
     <string name="wallpaper_landscape_fill">Заполнить</string>
     <string name="wallpaper_landscape_fit">Вписать</string>
     <string name="wallpaper_landscape_fit_hint">«Заполнить» обрезает изображение, чтобы покрыть экран. «Вписать» показывает его целиком поверх размытой копии.</string>
+    <string name="widget_editor_clock_text_color">Цвет текста</string>
+    <string name="widget_editor_clock_font">Шрифт</string>
+    <string name="widget_editor_clock_font_import">Импорт шрифта</string>
+    <string name="widget_editor_clock_font_import_failed">Этот файл не является шрифтом</string>
+    <string name="widget_editor_clock_font_hint">Импортируйте файл .ttf или .otf, например Anurati со страницы автора. Он остаётся только на этом телефоне.</string>
 </resources>

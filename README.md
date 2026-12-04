@@ -1,3 +1,5 @@
+> **Hina** is a personal fork of [Nori](https://github.com/Frqme21/Nori) by Frqme21, used under CC BY-NC-SA 4.0 (credit required, non-commercial, share-alike). Changes: separate portrait/landscape wallpapers and layouts, wallpaper-aware clock color, importable clock font, renamed to Hina.
+
 <p align="center">
   <img src="icon.svg" width="72" alt="Nori logo" />
 </p>

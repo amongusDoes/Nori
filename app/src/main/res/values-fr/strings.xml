@@ -1,6 +1,6 @@
 <resources>
     <!-- App name -->
-    <string name="app_name">Nori</string>
+    <string name="app_name">Hina</string>
 
     <!-- Onboarding -->
     <string name="onboarding_press_hold_here">↓  APPUYEZ ET MAINTENEZ ICI</string>
@@ -10,8 +10,8 @@
     <string name="onboarding_hold_for_wallpapers">Maintenez sur l\'écran d\'accueil pour ouvrir les fonds d\'écran. C\'est tout.</string>
     <string name="onboarding_skip">Ignorer</string>
     <string name="onboarding_step_2">2</string>
-    <string name="onboarding_make_default">Faire de Nori votre écran d\'accueil ?</string>
-    <string name="onboarding_set_default_desc">Définissez Nori comme application d\'accueil par défaut pour que chaque pression sur le bouton Accueil vous ramène ici.</string>
+    <string name="onboarding_make_default">Faire de Hina votre écran d\'accueil ?</string>
+    <string name="onboarding_set_default_desc">Définissez Hina comme application d\'accueil par défaut pour que chaque pression sur le bouton Accueil vous ramène ici.</string>
     <string name="onboarding_not_now">Pas maintenant</string>
 
     <!-- Home screen / Cube -->
@@ -30,7 +30,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Paramètres</string>
-    <string name="settings_subtitle">Faites de Nori le vôtre</string>
+    <string name="settings_subtitle">Faites de Hina le vôtre</string>
     <string name="settings_drawer_style">Style du tiroir</string>
     <string name="settings_parallax_intensity">Intensité du parallaxe</string>
     <string name="settings_parallax_percent">%1$d%%</string>
@@ -42,9 +42,9 @@
     <string name="settings_default_icon_size">Taille par défaut des icônes</string>
     <string name="settings_icon_size_dp">%1$d dp</string>
     <string name="settings_about">À propos</string>
-    <string name="settings_about_name">Nori</string>
+    <string name="settings_about_name">Hina</string>
     <string name="settings_about_version">Launcher · v0.1.0</string>
-    <string name="settings_set_default_launcher">Définir Nori comme Launcher par défaut</string>
+    <string name="settings_set_default_launcher">Définir Hina comme Launcher par défaut</string>
     <string name="settings_wallpaper_switcher">Sélecteur de fond d\'écran</string>
 
     <!-- Hidden apps -->
@@ -60,7 +60,7 @@
     <string name="wallpaper_marketplace">Marketplace</string>
     <string name="wallpaper_make_depth">Créer de la profondeur</string>
     <string name="wallpaper_delete_confirm_title">Supprimer le fond d\'écran ?</string>
-    <string name="wallpaper_delete_confirm_message">Cela supprime l\'image de Nori. Cette action est irréversible.</string>
+    <string name="wallpaper_delete_confirm_message">Cela supprime l\'image de Hina. Cette action est irréversible.</string>
     <string name="wallpaper_delete">Supprimer</string>
     <string name="wallpaper_cancel">Annuler</string>
 
@@ -195,7 +195,7 @@
     <string name="dialog_not_now">Pas maintenant</string>
 
     <!-- Toast / notifications -->
-    <string name="toast_audio_capture_on">La capture audio système est activée pour le visualiseur Nori</string>
+    <string name="toast_audio_capture_on">La capture audio système est activée pour le visualiseur Hina</string>
     <string name="marketplace_no_rices_search">No rices match "%1$s"</string>
     <string name="marketplace_delete_confirm_message">This removes the rice from the Theme Hub.</string>
     <string name="manage_rices_retry">Retry</string>
@@ -392,4 +392,9 @@
     <string name="wallpaper_landscape_fill">Remplir</string>
     <string name="wallpaper_landscape_fit">Ajuster</string>
     <string name="wallpaper_landscape_fit_hint">Remplir recadre pour couvrir l\'écran. Ajuster affiche l\'image entière sur une copie floue.</string>
+    <string name="widget_editor_clock_text_color">Couleur du texte</string>
+    <string name="widget_editor_clock_font">Police</string>
+    <string name="widget_editor_clock_font_import">Importer une police</string>
+    <string name="widget_editor_clock_font_import_failed">Ce fichier n\'est pas une police utilisable</string>
+    <string name="widget_editor_clock_font_hint">Importez un fichier .ttf ou .otf, par exemple Anurati depuis la page du créateur. Il reste sur ce téléphone.</string>
 </resources>

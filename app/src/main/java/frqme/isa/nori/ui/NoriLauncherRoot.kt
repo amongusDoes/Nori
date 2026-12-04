@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui
 
+import frqme.isa.nori.wallpaper.WallpaperBackdrop
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -615,7 +616,7 @@ fun NoriLauncherRoot(
 
     // Widget editor: edits happen on a draft so Cancel restores the home grid.
     var widgetsEditing by remember { mutableStateOf(false) }
-    var widgetDraft by remember { mutableStateOf(widgetStore.saved) }
+    var widgetDraft by remember(widgetStore) { mutableStateOf(widgetStore.saved) }
     var selectedWidgetId by remember { mutableStateOf<String?>(null) }
     val widgetBounds = remember { mutableStateOf<List<Rect>>(emptyList()) }
     val homeIconBounds = remember { mutableStateOf<List<Rect>>(emptyList()) }
@@ -692,7 +693,7 @@ fun NoriLauncherRoot(
 
     fun saveWidgets() {
         widgetStore.save(widgetDraft)
-        appWidgetHost.deleteUnusedAppWidgetIds(widgetDraft)
+        appWidgetHost.deleteUnusedAppWidgetIds(widgetDraft + widgetStore.otherOrientationItems())
         widgetsEditing = false
         selectedWidgetId = null
         systemWidgetPickerOpen = false
@@ -704,7 +705,7 @@ fun NoriLauncherRoot(
         systemWidgetPickerOpen = false
         // Discard ids allocated during this edit session, but keep everything
         // still in the saved layout: deleting a widget then cancelling is safe.
-        appWidgetHost.deleteUnusedAppWidgetIds(widgetStore.saved)
+        appWidgetHost.deleteUnusedAppWidgetIds(widgetStore.saved + widgetStore.otherOrientationItems())
     }
 
     fun addWidget(type: WidgetType) {
@@ -1476,6 +1477,13 @@ fun NoriLauncherRoot(
     val folderBlur by animateDpAsState(
         targetValue = if (openFolderId != null) 20.dp else 0.dp,
     )
+
+    // Let widgets (the clock) see what is drawn behind them.
+    val backdropFit = if (isLandscape) settings.landscapeWallpaperFit else WallpaperFit.FILL
+    SideEffect {
+        WallpaperBackdrop.preset = activePreset
+        WallpaperBackdrop.fit = backdropFit
+    }
 
     Box(
         modifier

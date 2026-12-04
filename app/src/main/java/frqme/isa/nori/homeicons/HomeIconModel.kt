@@ -1,5 +1,7 @@
 package frqme.isa.nori.homeicons
 
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,14 +72,25 @@ fun nextFreeIconPosition(
     return null
 }
 
-class HomeIconStore(context: Context) {
+class HomeIconStore(context: Context, private val landscape: Boolean = false) {
     private val prefs = context.getSharedPreferences("nori_home_icons", Context.MODE_PRIVATE)
+    private val key = if (landscape) KEY_LANDSCAPE else KEY_PORTRAIT
+
+    init {
+        // Portrait and landscape keep separate icon layouts; landscape starts
+        // from the existing layout the first time.
+        if (!prefs.contains(KEY_LANDSCAPE) && prefs.contains(KEY_PORTRAIT)) {
+            prefs.edit().putString(KEY_LANDSCAPE, prefs.getString(KEY_PORTRAIT, null)).apply()
+        }
+    }
 
     var saved by mutableStateOf(load())
         private set
 
     private fun load(): List<HomeIconItem> {
-        val raw = prefs.getString("items", null) ?: return emptyList()
+        val raw = prefs.getString(key, null)
+            ?: (if (landscape) prefs.getString(KEY_PORTRAIT, null) else null)
+            ?: return emptyList()
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -123,13 +136,19 @@ class HomeIconStore(context: Context) {
             }
             array.put(obj)
         }
-        prefs.edit().putString("items", array.toString()).apply()
+        prefs.edit().putString(key, array.toString()).apply()
         saved = next
+    }
+
+    private companion object {
+        const val KEY_PORTRAIT = "items"
+        const val KEY_LANDSCAPE = "items_landscape"
     }
 }
 
 @Composable
 fun rememberHomeIconStore(): HomeIconStore {
     val context = LocalContext.current
-    return remember(context) { HomeIconStore(context) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    return remember(context, landscape) { HomeIconStore(context, landscape) }
 }

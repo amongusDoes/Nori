@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nori</string>
+    <string name="app_name">Hina</string>
     <string name="belt_edit_widgets">Edit widgets</string>
     <string name="cube_hint">Desktop cube · drag to rotate · tap to close</string>
     <string name="cube_hint_text">Desktop cube · drag to rotate · tap to close</string>
@@ -66,12 +66,12 @@
     <string name="marketplace_use">Use</string>
     <string name="marketplace_use_current">Use Current Rice</string>
     <string name="onboarding_hold_for_wallpapers">Hold on the home screen to open wallpapers. That\'s it.</string>
-    <string name="onboarding_make_default">Make Nori your home?</string>
+    <string name="onboarding_make_default">Make Hina your home?</string>
     <string name="onboarding_not_now">Not now</string>
     <string name="onboarding_one_quick_gesture">ONE QUICK GESTURE</string>
     <string name="onboarding_press_hold_anywhere">Press &amp; hold anywhere</string>
     <string name="onboarding_press_hold_here">↓  PRESS &amp; HOLD HERE</string>
-    <string name="onboarding_set_default_desc">Set Nori as the default home app to make every press of Home land here.</string>
+    <string name="onboarding_set_default_desc">Set Hina as the default home app to make every press of Home land here.</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_step_1">1</string>
     <string name="onboarding_step_2">2</string>
@@ -80,7 +80,7 @@
     <string name="search_widget_google_glyph">G</string>
     <string name="search_widget_hint">Search apps...</string>
     <string name="settings_about">About</string>
-    <string name="settings_about_name">Nori</string>
+    <string name="settings_about_name">Hina</string>
     <string name="settings_about_version">Launcher · v0.1.0</string>
     <string name="settings_default_icon_size">Default icon size</string>
     <string name="settings_drawer_style">Drawer style</string>
@@ -92,8 +92,8 @@
     <string name="settings_no_icon_packs">No icon packs found on this device</string>
     <string name="settings_parallax_intensity">Parallax intensity</string>
     <string name="settings_parallax_percent">%1$d%%</string>
-    <string name="settings_set_default_launcher">Set Nori as Default Launcher</string>
-    <string name="settings_subtitle">Make Nori yours</string>
+    <string name="settings_set_default_launcher">Set Hina as Default Launcher</string>
+    <string name="settings_subtitle">Make Hina yours</string>
     <string name="settings_title">Settings</string>
     <string name="settings_wallpaper_switcher">Wallpaper switcher</string>
     <string name="shortcut_checkmark">✓</string>
@@ -101,7 +101,7 @@
     <string name="shortcut_editor_title">Shortcuts</string>
     <string name="toast_add_home_page_first">Add a home page first</string>
     <string name="toast_applied_theme">Applied %1$s</string>
-    <string name="toast_audio_capture_on">System audio capture is on for the Nori visualizer</string>
+    <string name="toast_audio_capture_on">System audio capture is on for the Hina visualizer</string>
     <string name="toast_choose_image_wallpaper">Choose an image wallpaper first</string>
     <string name="toast_copied">Copied</string>
     <string name="toast_depth_save_failed">Could not save depth wallpaper</string>
@@ -123,7 +123,7 @@
     <string name="wallpaper_add_hint">Tap + to add from files</string>
     <string name="wallpaper_cancel">Cancel</string>
     <string name="wallpaper_delete">Delete</string>
-    <string name="wallpaper_delete_confirm_message">This removes the image from Nori. It cannot be undone.</string>
+    <string name="wallpaper_delete_confirm_message">This removes the image from Hina. It cannot be undone.</string>
     <string name="wallpaper_delete_confirm_title">Delete wallpaper?</string>
     <string name="wallpaper_drag_line_tap_center">DRAG THE LINE  ·  TAP THE CENTER TO APPLY</string>
     <string name="wallpaper_make_depth">Make depth</string>
@@ -347,4 +347,9 @@
     <string name="wallpaper_landscape_fill">Fill</string>
     <string name="wallpaper_landscape_fit">Fit</string>
     <string name="wallpaper_landscape_fit_hint">Fill crops to cover the screen. Fit shows the whole image over a blurred copy.</string>
+    <string name="widget_editor_clock_text_color">Text color</string>
+    <string name="widget_editor_clock_font">Font</string>
+    <string name="widget_editor_clock_font_import">Import font</string>
+    <string name="widget_editor_clock_font_import_failed">That file is not a usable font</string>
+    <string name="widget_editor_clock_font_hint">Import a .ttf or .otf file, for example Anurati from the designer\'s page. It stays on this phone.</string>
 </resources>

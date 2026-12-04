@@ -324,7 +324,7 @@ object RiceArchive {
                     widgetStore.save(items)
                     // Imported ids belong to another host; drop local bindings
                     // that are not in the restored layout.
-                    appWidgetHost.deleteUnusedAppWidgetIds(items)
+                    appWidgetHost.deleteUnusedAppWidgetIds(items + widgetStore.otherOrientationItems())
                 }
             }
 

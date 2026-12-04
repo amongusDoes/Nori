@@ -1,6 +1,6 @@
 <resources>
     <!-- App name -->
-    <string name="app_name">Nori</string>
+    <string name="app_name">Hina</string>
 
     <!-- Onboarding -->
     <string name="onboarding_press_hold_here">↓  DRÜCKEN &amp; HALTEN SIE HIER</string>
@@ -10,8 +10,8 @@
     <string name="onboarding_hold_for_wallpapers">Halten Sie auf dem Startbildschirm gedrückt, um Hintergründe zu öffnen. Das ist alles.</string>
     <string name="onboarding_skip">Überspringen</string>
     <string name="onboarding_step_2">2</string>
-    <string name="onboarding_make_default">Nori als Startbildschirm festlegen?</string>
-    <string name="onboarding_set_default_desc">Legen Sie Nori als Standard-Start-App fest, damit jede Home-Taste Sie hierher bringt.</string>
+    <string name="onboarding_make_default">Hina als Startbildschirm festlegen?</string>
+    <string name="onboarding_set_default_desc">Legen Sie Hina als Standard-Start-App fest, damit jede Home-Taste Sie hierher bringt.</string>
     <string name="onboarding_not_now">Später</string>
 
     <!-- Home screen / Cube -->
@@ -30,7 +30,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
-    <string name="settings_subtitle">Machen Sie Nori zu Ihrem</string>
+    <string name="settings_subtitle">Machen Sie Hina zu Ihrem</string>
     <string name="settings_drawer_style">App-Drawer Stil</string>
     <string name="settings_parallax_intensity">Parallaxe-Intensität</string>
     <string name="settings_parallax_percent">%1$d%%</string>
@@ -42,9 +42,9 @@
     <string name="settings_default_icon_size">Standard-Icon-Größe</string>
     <string name="settings_icon_size_dp">%1$d dp</string>
     <string name="settings_about">Info</string>
-    <string name="settings_about_name">Nori</string>
+    <string name="settings_about_name">Hina</string>
     <string name="settings_about_version">Launcher · v0.1.0</string>
-    <string name="settings_set_default_launcher">Nori als Standard-Launcher festlegen</string>
+    <string name="settings_set_default_launcher">Hina als Standard-Launcher festlegen</string>
     <string name="settings_wallpaper_switcher">Hintergrund-Wechsler</string>
 
     <!-- Hidden apps -->
@@ -60,7 +60,7 @@
     <string name="wallpaper_marketplace">Marketplace</string>
     <string name="wallpaper_make_depth">Tiefe erstellen</string>
     <string name="wallpaper_delete_confirm_title">Hintergrund löschen?</string>
-    <string name="wallpaper_delete_confirm_message">Dies entfernt das Bild aus Nori. Kann nicht rückgängig gemacht werden.</string>
+    <string name="wallpaper_delete_confirm_message">Dies entfernt das Bild aus Hina. Kann nicht rückgängig gemacht werden.</string>
     <string name="wallpaper_delete">Löschen</string>
     <string name="wallpaper_cancel">Abbrechen</string>
 
@@ -195,7 +195,7 @@
     <string name="dialog_not_now">Später</string>
 
     <!-- Toast / notifications -->
-    <string name="toast_audio_capture_on">System-Audio-Aufnahme ist für den Nori-Visualizer aktiv</string>
+    <string name="toast_audio_capture_on">System-Audio-Aufnahme ist für den Hina-Visualizer aktiv</string>
     <string name="marketplace_no_rices_search">No rices match "%1$s"</string>
     <string name="marketplace_delete_confirm_message">This removes the rice from the Theme Hub.</string>
     <string name="manage_rices_retry">Retry</string>
@@ -392,4 +392,9 @@
     <string name="wallpaper_landscape_fill">Füllen</string>
     <string name="wallpaper_landscape_fit">Einpassen</string>
     <string name="wallpaper_landscape_fit_hint">Füllen schneidet zu, damit der Bildschirm bedeckt ist. Einpassen zeigt das ganze Bild über einer unscharfen Kopie.</string>
+    <string name="widget_editor_clock_text_color">Textfarbe</string>
+    <string name="widget_editor_clock_font">Schrift</string>
+    <string name="widget_editor_clock_font_import">Schrift importieren</string>
+    <string name="widget_editor_clock_font_import_failed">Diese Datei ist keine nutzbare Schrift</string>
+    <string name="widget_editor_clock_font_hint">Importiere eine .ttf- oder .otf-Datei, zum Beispiel Anurati von der Seite des Designers. Sie bleibt auf diesem Handy.</string>
 </resources>

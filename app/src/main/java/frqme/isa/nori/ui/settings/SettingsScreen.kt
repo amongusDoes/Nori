@@ -799,7 +799,7 @@ private fun DefaultLauncherRow(
                 fontSize = 15.sp,
             )
             Text(
-                text = if (isDefaultLauncher) "Active" else "Tap to choose Nori as home",
+                text = if (isDefaultLauncher) "Active" else "Tap to choose Hina as home",
                 color = if (isDefaultLauncher) accent else Color.White.copy(alpha = 0.46f),
                 fontSize = 11.sp,
             )

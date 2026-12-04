@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "frqme.isa.nori"
+        applicationId = "app.hina.launcher"
         minSdk = 35
         targetSdk = 37
         versionCode = 28

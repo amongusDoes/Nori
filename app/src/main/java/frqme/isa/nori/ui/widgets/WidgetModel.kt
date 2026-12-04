@@ -1,5 +1,7 @@
 package frqme.isa.nori.ui.widgets
 
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,6 +78,19 @@ enum class ClockTheme(val label: String) {
     GLASS("Glass"),
 }
 
+/** Text color of the Paper and Glass clocks. Auto reads the wallpaper behind the clock. */
+enum class ClockColor(val label: String) {
+    AUTO("Auto"),
+    LIGHT("Light"),
+    DARK("Dark"),
+}
+
+/** Typeface of the clock. Custom is a font file the user imported. */
+enum class ClockFont(val label: String) {
+    SYSTEM("System"),
+    CUSTOM("Custom"),
+}
+
 data class WidgetItem(
     val id: String = UUID.randomUUID().toString(),
     val type: WidgetType,
@@ -92,6 +107,8 @@ data class WidgetItem(
     /** Haze-blurs a compact plate around the clock face, not the widget frame. */
     val clockGlass: Boolean = false,
     val clockBlur: Float = 16f,
+    val clockColor: ClockColor = ClockColor.AUTO,
+    val clockFont: ClockFont = ClockFont.SYSTEM,
     val showTime: Boolean = true,
     val showDate: Boolean = true,
     val showSeconds: Boolean = false,
@@ -178,14 +195,35 @@ private val DEFAULT_WIDGETS = listOf(
 )
 
 /** Widget layout is stored as plain JSON so no serialization plugin is needed. */
-class WidgetSettingsStore(context: Context) {
+class WidgetSettingsStore(context: Context, private val landscape: Boolean = false) {
     private val prefs = context.getSharedPreferences("nori_widgets", Context.MODE_PRIVATE)
+    private val key = if (landscape) KEY_LANDSCAPE else KEY_PORTRAIT
+
+    init {
+        // Portrait and landscape keep separate layouts. The first run with that
+        // split starts landscape from whatever layout already exists.
+        if (!prefs.contains(KEY_LANDSCAPE) && prefs.contains(KEY_PORTRAIT)) {
+            prefs.edit().putString(KEY_LANDSCAPE, prefs.getString(KEY_PORTRAIT, null)).apply()
+        }
+    }
 
     var saved by mutableStateOf(load())
         private set
 
+    /** Layout of the orientation that is not showing, so shared host ids stay bound. */
+    fun otherOrientationItems(): List<WidgetItem> {
+        val otherKey = if (landscape) KEY_PORTRAIT else KEY_LANDSCAPE
+        return prefs.getString(otherKey, null)?.let { parse(it) } ?: emptyList()
+    }
+
     private fun load(): List<WidgetItem> {
-        val raw = prefs.getString("items", null) ?: return DEFAULT_WIDGETS
+        val raw = prefs.getString(key, null)
+            ?: (if (landscape) prefs.getString(KEY_PORTRAIT, null) else null)
+            ?: return DEFAULT_WIDGETS
+        return parse(raw)
+    }
+
+    private fun parse(raw: String): List<WidgetItem> {
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -212,6 +250,12 @@ class WidgetSettingsStore(context: Context) {
                     clockScale = obj.optDouble("clockScale", 1.0).toFloat(),
                     clockGlass = obj.optBoolean("clockGlass", false),
                     clockBlur = obj.optDouble("clockBlur", 16.0).toFloat(),
+                    clockColor = runCatching {
+                        ClockColor.valueOf(obj.optString("clockColor", ClockColor.AUTO.name))
+                    }.getOrDefault(ClockColor.AUTO),
+                    clockFont = runCatching {
+                        ClockFont.valueOf(obj.optString("clockFont", ClockFont.SYSTEM.name))
+                    }.getOrDefault(ClockFont.SYSTEM),
                     showTime = obj.optBoolean("showTime", true),
                     showDate = obj.optBoolean("showDate", true),
                     showSeconds = obj.optBoolean("showSeconds", false),
@@ -267,6 +311,8 @@ class WidgetSettingsStore(context: Context) {
                     .put("clockScale", item.clockScale.toDouble())
                     .put("clockGlass", item.clockGlass)
                     .put("clockBlur", item.clockBlur.toDouble())
+                    .put("clockColor", item.clockColor.name)
+                    .put("clockFont", item.clockFont.name)
                     .put("showTime", item.showTime)
                     .put("showDate", item.showDate)
                     .put("showSeconds", item.showSeconds)
@@ -283,13 +329,19 @@ class WidgetSettingsStore(context: Context) {
                     .put("page", item.page),
             )
         }
-        prefs.edit().putString("items", array.toString()).apply()
+        prefs.edit().putString(key, array.toString()).apply()
         saved = next
+    }
+
+    private companion object {
+        const val KEY_PORTRAIT = "items"
+        const val KEY_LANDSCAPE = "items_landscape"
     }
 }
 
 @Composable
 fun rememberWidgetSettingsStore(): WidgetSettingsStore {
     val context = LocalContext.current
-    return remember(context) { WidgetSettingsStore(context) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    return remember(context, landscape) { WidgetSettingsStore(context, landscape) }
 }
