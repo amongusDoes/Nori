@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +54,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import frqme.isa.nori.R
 import frqme.isa.nori.wallpaper.WallpaperPreset
+import frqme.isa.nori.wallpaper.WallpaperFit
 import frqme.isa.nori.wallpaper.WallpaperPreview
 
 /** Grid-style manager for the wallpapers that appear in the selector belt. */
@@ -62,6 +65,11 @@ fun WallpaperManagerScreen(
     hiddenIds: Set<String>,
     hazeState: HazeState,
     accent: Color = Color.White,
+    isLandscape: Boolean = false,
+    separateLandscape: Boolean = false,
+    landscapeFit: WallpaperFit = WallpaperFit.FILL,
+    onSeparateLandscapeChange: (Boolean) -> Unit = {},
+    onLandscapeFitChange: (WallpaperFit) -> Unit = {},
     onBack: () -> Unit,
     onSelect: (String, Offset) -> Unit,
     onToggleHidden: (String) -> Unit,
@@ -216,6 +224,17 @@ fun WallpaperManagerScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                LandscapeOptionsCard(
+                    isLandscape = isLandscape,
+                    separate = separateLandscape,
+                    fit = landscapeFit,
+                    accent = accent,
+                    onSeparateChange = onSeparateLandscapeChange,
+                    onFitChange = onLandscapeFitChange,
+                )
             }
 
             items(items = presets, key = { it.id }) { preset ->
@@ -392,6 +411,119 @@ private fun ManagerPill(
             text = label,
             color = if (filled) Color(0xFF0F172A) else tint.copy(alpha = 0.78f),
             fontSize = 13.sp,
+        )
+    }
+}
+
+@Composable
+private fun LandscapeOptionsCard(
+    isLandscape: Boolean,
+    separate: Boolean,
+    fit: WallpaperFit,
+    accent: Color,
+    onSeparateChange: (Boolean) -> Unit,
+    onFitChange: (WallpaperFit) -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.wallpaper_landscape_separate),
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = stringResource(
+                        when {
+                            !separate -> R.string.wallpaper_landscape_separate_off
+                            isLandscape -> R.string.wallpaper_landscape_separate_on_here
+                            else -> R.string.wallpaper_landscape_separate_on_rotate
+                        },
+                    ),
+                    color = Color.White.copy(alpha = 0.48f),
+                    fontSize = 12.sp,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = separate,
+                onCheckedChange = onSeparateChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = accent.copy(alpha = 0.7f),
+                ),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.wallpaper_landscape_scaling),
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FitChip(
+                    label = stringResource(R.string.wallpaper_landscape_fill),
+                    selected = fit == WallpaperFit.FILL,
+                    accent = accent,
+                    onClick = { onFitChange(WallpaperFit.FILL) },
+                    modifier = Modifier.weight(1f),
+                )
+                FitChip(
+                    label = stringResource(R.string.wallpaper_landscape_fit),
+                    selected = fit == WallpaperFit.FIT,
+                    accent = accent,
+                    onClick = { onFitChange(WallpaperFit.FIT) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = stringResource(R.string.wallpaper_landscape_fit_hint),
+                color = Color.White.copy(alpha = 0.48f),
+                fontSize = 12.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FitChip(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier
+            .clip(shape)
+            .background(if (selected) accent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
+            .border(
+                0.75.dp,
+                if (selected) accent.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.14f),
+                shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (selected) accent else Color.White.copy(alpha = 0.85f),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

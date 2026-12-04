@@ -384,4 +384,12 @@
     <string name="visualizer_channel_description">Reads system audio while the Visualizer widget is active</string>
     <string name="depth_wallpaper_default_name">Depth wallpaper</string>
     <string name="workshop_untitled_rice">Untitled rice</string>
+    <string name="wallpaper_landscape_separate">Plano de fundo próprio na horizontal</string>
+    <string name="wallpaper_landscape_separate_off">Na horizontal, usa o plano de fundo da vertical</string>
+    <string name="wallpaper_landscape_separate_on_here">Escolha um abaixo; vale só na horizontal</string>
+    <string name="wallpaper_landscape_separate_on_rotate">Gire o celular para a horizontal e escolha um</string>
+    <string name="wallpaper_landscape_scaling">Escala na horizontal</string>
+    <string name="wallpaper_landscape_fill">Preencher</string>
+    <string name="wallpaper_landscape_fit">Ajustar</string>
+    <string name="wallpaper_landscape_fit_hint">Preencher corta para cobrir a tela. Ajustar mostra a imagem inteira sobre uma cópia desfocada.</string>
 </resources>

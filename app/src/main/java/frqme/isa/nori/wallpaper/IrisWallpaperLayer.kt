@@ -30,6 +30,7 @@ fun IrisWallpaperLayer(
     isAnimating: Boolean,
     blurRadius: () -> Float,
     grainIntensity: Float,
+    fit: WallpaperFit = WallpaperFit.FILL,
     onAnimationEnd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -69,6 +70,7 @@ fun IrisWallpaperLayer(
                 preset = previous,
                 blurRadius = blurRadius,
                 grainIntensity = grainIntensity,
+                fit = fit,
             )
             // Draw current clipped
             Box(
@@ -89,6 +91,7 @@ fun IrisWallpaperLayer(
                     preset = current,
                     blurRadius = blurRadius,
                     grainIntensity = grainIntensity,
+                    fit = fit,
                 )
             }
 
@@ -97,6 +100,7 @@ fun IrisWallpaperLayer(
                 preset = current,
                 blurRadius = blurRadius,
                 grainIntensity = grainIntensity,
+                fit = fit,
             )
         }
     }

@@ -384,4 +384,12 @@
     <string name="visualizer_channel_description">Reads system audio while the Visualizer widget is active</string>
     <string name="depth_wallpaper_default_name">Depth wallpaper</string>
     <string name="workshop_untitled_rice">Untitled rice</string>
+    <string name="wallpaper_landscape_separate">Eigenes Querformat-Hintergrundbild</string>
+    <string name="wallpaper_landscape_separate_off">Im Querformat wird dein Hochformat-Hintergrund verwendet</string>
+    <string name="wallpaper_landscape_separate_on_here">Wähle unten eines aus, es gilt nur im Querformat</string>
+    <string name="wallpaper_landscape_separate_on_rotate">Drehe dein Handy ins Querformat und wähle dann eines aus</string>
+    <string name="wallpaper_landscape_scaling">Querformat-Skalierung</string>
+    <string name="wallpaper_landscape_fill">Füllen</string>
+    <string name="wallpaper_landscape_fit">Einpassen</string>
+    <string name="wallpaper_landscape_fit_hint">Füllen schneidet zu, damit der Bildschirm bedeckt ist. Einpassen zeigt das ganze Bild über einer unscharfen Kopie.</string>
 </resources>

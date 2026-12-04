@@ -339,4 +339,12 @@
     <string name="widget_search_mode">Search mode</string>
     <string name="widget_shortcut_apps">Shortcut apps</string>
     <string name="widget_visualizer_shape">Visualizer shape</string>
+    <string name="wallpaper_landscape_separate">Separate landscape wallpaper</string>
+    <string name="wallpaper_landscape_separate_off">Landscape uses your portrait wallpaper</string>
+    <string name="wallpaper_landscape_separate_on_here">Pick one below, it only applies in landscape</string>
+    <string name="wallpaper_landscape_separate_on_rotate">Rotate your phone to landscape, then pick one</string>
+    <string name="wallpaper_landscape_scaling">Landscape scaling</string>
+    <string name="wallpaper_landscape_fill">Fill</string>
+    <string name="wallpaper_landscape_fit">Fit</string>
+    <string name="wallpaper_landscape_fit_hint">Fill crops to cover the screen. Fit shows the whole image over a blurred copy.</string>
 </resources>
