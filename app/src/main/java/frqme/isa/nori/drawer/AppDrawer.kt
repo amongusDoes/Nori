@@ -1,5 +1,7 @@
 package frqme.isa.nori.drawer
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.graphics.Rect
@@ -1490,10 +1492,16 @@ private fun AlphabetScrubber(
                 blurRadius = 18.dp,
                 accent = accent,
                 borderWidth = 0.5.dp,
-                modifier = Modifier
-                    .offset { IntOffset((-(panelWidthPx + gapPx)).roundToInt(), top.roundToInt()) }
-                    .width(panelWidthDp)
-                    .height(panelHeightDp),
+                // The rail is only 22dp wide, so size the panel with fixed constraints
+                // and report zero size; otherwise it would be squeezed to the rail's width.
+                modifier = Modifier.layout { measurable, _ ->
+                    val panelW = panelWidthPx.roundToInt()
+                    val panelH = (rows * rowPx + 2 * padPx).roundToInt()
+                    val placeable = measurable.measure(Constraints.fixed(panelW, panelH))
+                    layout(0, 0) {
+                        placeable.place((-(panelWidthPx + gapPx)).roundToInt(), top.roundToInt())
+                    }
+                },
             ) {
                 Column(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
                     panelApps.take(rows).forEachIndexed { row, app ->

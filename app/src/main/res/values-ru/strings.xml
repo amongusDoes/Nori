@@ -405,4 +405,12 @@
     <string name="wallpaper_add_video_button">Добавить видеообои</string>
     <string name="toast_video_wallpaper_adding">Добавление видео…</string>
     <string name="toast_video_wallpaper_failed">Не удалось добавить это видео</string>
+    <string name="settings_quick_access">Быстрое меню</string>
+    <string name="settings_quick_access_off">Долгое нажатие открывает ленту обоев</string>
+    <string name="settings_quick_access_long_press">Долгое нажатие открывает меню и буквы приложений</string>
+    <string name="settings_quick_access_button">Кнопка внизу открывает меню и буквы приложений</string>
+    <string name="quick_menu_settings">Настройки</string>
+    <string name="quick_menu_wallpaper">Обои</string>
+    <string name="quick_menu_edit">Изменить</string>
+    <string name="quick_menu_search">Поиск</string>
 </resources>

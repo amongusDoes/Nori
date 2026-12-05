@@ -1,5 +1,10 @@
 package frqme.isa.nori.ui
 
+import frqme.isa.nori.ui.home.QuickMenuOverlay
+import frqme.isa.nori.settings.QuickAccessStyle
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.activity.result.PickVisualMediaRequest
 import frqme.isa.nori.ui.widgets.rememberBackdropInk
 import frqme.isa.nori.ui.motion.hinaSpring
@@ -313,6 +318,11 @@ fun NoriLauncherRoot(
     val orientationWallpaperId = landscapeId ?: settings.activeWallpaperId
     // System-wallpaper mode was removed (it showed black); video wallpapers replace it.
     val useSystemWallpaper = false
+
+    // Quick menu (long press or corner button): Settings, Wallpaper, Edit, Search + letter rail.
+    var quickMenuOpen by remember { mutableStateOf(false) }
+    val quickStyle = rememberUpdatedState(settings.quickAccessStyle)
+    val quickHaptic = LocalHapticFeedback.current
     var onboardingStep by remember {
         mutableStateOf<OnboardingStep?>(
             if (settingsStore.saved.hasCompletedOnboarding) null else OnboardingStep.LONG_PRESS,
@@ -1839,7 +1849,13 @@ fun NoriLauncherRoot(
                                             drawerReadyForBelt
                                         ) {
                                             longPressFired = true
-                                            if (drawerController.phase == DrawerPhase.CLOSING) {
+                                            if (quickStyle.value == QuickAccessStyle.LONG_PRESS && !settingsOpen && !wallpaperManagerOpen &&
+                                                !widgetsEditing && !dockEditing && !marketplaceOpen && !hiddenAppsOpen &&
+                                                !systemWidgetPickerOpen && openFolderId == null && !cubeOpen
+                                            ) {
+                                                quickHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                quickMenuOpen = true
+                                            } else if (drawerController.phase == DrawerPhase.CLOSING) {
                                                 drawerController.close { controller.open() }
                                             } else {
                                                 controller.open()
@@ -2554,6 +2570,48 @@ fun NoriLauncherRoot(
             }
         }
 
+        // Quick menu. It only exists while the home screen is idle; anything else that
+        // opens (settings, drawer, editors) closes it.
+        val quickHomeIdle = controller.phase == BeltPhase.CLOSED &&
+            drawerController.phase == DrawerPhase.CLOSED &&
+            depthStage == DepthStage.IDLE && !settingsOpen && !wallpaperManagerOpen &&
+            !widgetsEditing && !dockEditing && !marketplaceOpen && !hiddenAppsOpen &&
+            !systemWidgetPickerOpen && openFolderId == null && !cubeOpen
+        LaunchedEffect(quickHomeIdle) {
+            if (!quickHomeIdle) quickMenuOpen = false
+        }
+        val quickHiddenApps = settings.hiddenAppPackages
+        val quickApps = remember(apps, quickHiddenApps) {
+            apps.filter { it.packageName !in quickHiddenApps }
+        }
+        QuickMenuOverlay(
+            open = quickMenuOpen && quickHomeIdle,
+            showButton = settings.quickAccessStyle == QuickAccessStyle.BUTTON && quickHomeIdle,
+            apps = quickApps,
+            iconPack = settings.iconPack,
+            packPackage = settings.iconPackPackage,
+            accent = accent,
+            onOpenChange = { quickMenuOpen = it },
+            onLaunch = { frqme.isa.nori.drawer.launchApp(context, it) },
+            onSettings = {
+                quickMenuOpen = false
+                openSettings()
+            },
+            onWallpaper = {
+                quickMenuOpen = false
+                openWallpaperManager(fromSettings = false)
+            },
+            onEdit = {
+                quickMenuOpen = false
+                openWidgets()
+            },
+            onSearch = {
+                quickMenuOpen = false
+                forceDrawerFocus = true
+                drawerController.open()
+            },
+        )
+
         // Same rule for the drawer: once the controller says CLOSED the sheet
         // is removed, so it cannot keep eating swipes or long-presses.
         if (drawerController.phase != DrawerPhase.CLOSED) {
@@ -2902,6 +2960,9 @@ fun NoriLauncherRoot(
                 },
                 onDrawerStyleChange = { style ->
                     settingsStore.save(settingsStore.saved.copy(drawerStyle = style))
+                },
+                onQuickAccessStyleChange = { style ->
+                    settingsStore.save(settingsStore.saved.copy(quickAccessStyle = style))
                 },
                 onAutoOpenKeyboardToggle = {
                     settingsStore.save(

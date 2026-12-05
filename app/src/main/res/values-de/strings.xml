@@ -405,4 +405,12 @@
     <string name="wallpaper_add_video_button">Video-Hintergrund hinzufügen</string>
     <string name="toast_video_wallpaper_adding">Video wird hinzugefügt…</string>
     <string name="toast_video_wallpaper_failed">Dieses Video konnte nicht hinzugefügt werden</string>
+    <string name="settings_quick_access">Schnellmenü</string>
+    <string name="settings_quick_access_off">Langes Drücken öffnet den Hintergrund-Gürtel</string>
+    <string name="settings_quick_access_long_press">Langes Drücken öffnet Menü und App-Buchstaben</string>
+    <string name="settings_quick_access_button">Eine Taste unten öffnet Menü und App-Buchstaben</string>
+    <string name="quick_menu_settings">Einstellungen</string>
+    <string name="quick_menu_wallpaper">Hintergrund</string>
+    <string name="quick_menu_edit">Bearbeiten</string>
+    <string name="quick_menu_search">Suche</string>
 </resources>

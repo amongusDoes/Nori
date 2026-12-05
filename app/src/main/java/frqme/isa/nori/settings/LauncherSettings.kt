@@ -19,6 +19,15 @@ enum class IconPackStyle(
     THEMED("Themed"),
 }
 
+/** How the home-screen quick menu (Settings, Wallpaper, Edit, Search + letter rail) is opened. */
+enum class QuickAccessStyle(
+    val label: String,
+) {
+    OFF("Off"),
+    LONG_PRESS("Long press"),
+    BUTTON("Button"),
+}
+
 /** How the all-apps drawer presents itself. */
 enum class DrawerStyle(
     val label: String,
@@ -65,6 +74,7 @@ data class LauncherSettings(
     val homeIconSize: Float = 48f,
     val swipeDownNotifications: Boolean = true,
     val drawerStyle: DrawerStyle = DrawerStyle.GRID,
+    val quickAccessStyle: QuickAccessStyle = QuickAccessStyle.OFF,
     /** Long-press wallpaper selector layout. */
     val wallpaperSwitcherStyle: WallpaperSwitcherStyle = WallpaperSwitcherStyle.HEX_S_CURVE,
     val autoOpenKeyboard: Boolean = true,
@@ -99,6 +109,9 @@ class LauncherSettingsStore(context: Context) {
         val drawerStyle = runCatching {
             DrawerStyle.valueOf(prefs.getString("drawerStyle", DrawerStyle.GRID.name)!!)
         }.getOrDefault(DrawerStyle.GRID)
+        val quickAccessStyle = runCatching {
+            QuickAccessStyle.valueOf(prefs.getString("quickAccessStyle", QuickAccessStyle.OFF.name)!!)
+        }.getOrDefault(QuickAccessStyle.OFF)
         val wallpaperSwitcherStyle = runCatching {
             WallpaperSwitcherStyle.valueOf(
                 prefs.getString("wallpaperSwitcherStyle", WallpaperSwitcherStyle.HEX_S_CURVE.name)!!,
@@ -126,6 +139,7 @@ class LauncherSettingsStore(context: Context) {
             homeIconSize = prefs.getFloat("homeIconSize", 48f).coerceIn(28f, 80f),
             swipeDownNotifications = prefs.getBoolean("swipeDownNotifications", true),
             drawerStyle = drawerStyle,
+            quickAccessStyle = quickAccessStyle,
             wallpaperSwitcherStyle = wallpaperSwitcherStyle,
             autoOpenKeyboard = prefs.getBoolean("autoOpenKeyboard", true),
             hiddenAppPackages = prefs.getString("hiddenAppPackages", null)
@@ -159,6 +173,7 @@ class LauncherSettingsStore(context: Context) {
             .putFloat("homeIconSize", settings.homeIconSize.coerceIn(28f, 80f))
             .putBoolean("swipeDownNotifications", settings.swipeDownNotifications)
             .putString("drawerStyle", settings.drawerStyle.name)
+            .putString("quickAccessStyle", settings.quickAccessStyle.name)
             .putString("wallpaperSwitcherStyle", settings.wallpaperSwitcherStyle.name)
             .putBoolean("autoOpenKeyboard", settings.autoOpenKeyboard)
             .putString("hiddenAppPackages", settings.hiddenAppPackages.joinToString(","))

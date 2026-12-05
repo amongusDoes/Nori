@@ -405,4 +405,12 @@
     <string name="wallpaper_add_video_button">Adicionar plano de fundo em vídeo</string>
     <string name="toast_video_wallpaper_adding">Adicionando vídeo…</string>
     <string name="toast_video_wallpaper_failed">Não foi possível adicionar esse vídeo</string>
+    <string name="settings_quick_access">Menu rápido</string>
+    <string name="settings_quick_access_off">Toque longo abre a faixa de planos de fundo</string>
+    <string name="settings_quick_access_long_press">Toque longo abre o menu e as letras dos apps</string>
+    <string name="settings_quick_access_button">Um botão embaixo abre o menu e as letras dos apps</string>
+    <string name="quick_menu_settings">Ajustes</string>
+    <string name="quick_menu_wallpaper">Plano de fundo</string>
+    <string name="quick_menu_edit">Editar</string>
+    <string name="quick_menu_search">Buscar</string>
 </resources>

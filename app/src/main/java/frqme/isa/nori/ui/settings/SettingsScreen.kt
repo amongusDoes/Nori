@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui.settings
 
+import frqme.isa.nori.settings.QuickAccessStyle
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -96,6 +97,7 @@ fun SettingsScreen(
     onBeltSideToggle: () -> Unit,
     onWallpaperSwitcherStyleChange: (WallpaperSwitcherStyle) -> Unit,
     onDrawerStyleChange: (DrawerStyle) -> Unit,
+    onQuickAccessStyleChange: (QuickAccessStyle) -> Unit = {},
     onAutoOpenKeyboardToggle: () -> Unit,
     onHomeIconsToggle: () -> Unit,
     onAddHomePage: () -> Unit,
@@ -311,6 +313,42 @@ fun SettingsScreen(
                                     active = settings.drawerStyle == style,
                                     compact = true,
                                     onClick = { onDrawerStyleChange(style) },
+                                )
+                            }
+                        }
+                    }
+                    SettingsDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SettingsIcon(Icons.Rounded.Tune)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_quick_access),
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 15.sp,
+                            )
+                            Text(
+                                text = when (settings.quickAccessStyle) {
+                                    QuickAccessStyle.OFF -> stringResource(R.string.settings_quick_access_off)
+                                    QuickAccessStyle.LONG_PRESS -> stringResource(R.string.settings_quick_access_long_press)
+                                    QuickAccessStyle.BUTTON -> stringResource(R.string.settings_quick_access_button)
+                                },
+                                color = Color.White.copy(alpha = 0.46f),
+                                fontSize = 11.sp,
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            QuickAccessStyle.entries.forEach { style ->
+                                GlassChip(
+                                    label = style.label,
+                                    active = settings.quickAccessStyle == style,
+                                    compact = true,
+                                    onClick = { onQuickAccessStyleChange(style) },
                                 )
                             }
                         }
