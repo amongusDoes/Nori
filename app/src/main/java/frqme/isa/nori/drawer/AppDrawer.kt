@@ -1,5 +1,7 @@
 package frqme.isa.nori.drawer
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.graphics.Rect
 import android.view.ViewConfiguration
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -595,6 +597,9 @@ private fun GridContent(
                     accent = accent,
                     hazeState = hazeState,
                     enabled = ready && apps.isNotEmpty(),
+                    iconPack = iconPack,
+                    packPackage = packPackage,
+                    onLaunch = onLaunch,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = 2.dp)
@@ -1296,6 +1301,14 @@ private fun MathCard(
     }
 }
 
+/**
+ * Letter rail on the right edge of the drawer.
+ *
+ * Touch the rail and slide: the list jumps to the letter under the finger and
+ * the apps that start with it open in a panel beside the rail. Slide left into
+ * the panel to pick an app and lift to launch it. Lifting while still on the
+ * rail just leaves the list where it scrolled to.
+ */
 @Composable
 private fun AlphabetScrubber(
     apps: List<AppInfo>,
@@ -1303,11 +1316,15 @@ private fun AlphabetScrubber(
     accent: Color,
     hazeState: HazeState,
     enabled: Boolean,
+    iconPack: IconPackStyle,
+    packPackage: String?,
+    onLaunch: (AppInfo) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val letters = remember { listOf("#") + ('A'..'Z').map { it.toString() } }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val textMeasurer = rememberTextMeasurer()
     val letterStyle = remember { TextStyle(fontSize = 10.sp, fontFamily = FontFamily.Monospace) }
     val bubbleStyle = remember { TextStyle(fontSize = 18.sp) }
@@ -1321,6 +1338,28 @@ private fun AlphabetScrubber(
     var activeIndex by remember { mutableStateOf<Int?>(null) }
     var activePoint by remember { mutableStateOf<Offset?>(null) }
     var heightPx by remember { mutableStateOf(0f) }
+
+    // The panel of apps for the open letter, and the row under the finger.
+    var panelApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    var selectedRow by remember { mutableStateOf<Int?>(null) }
+    var inPanel by remember { mutableStateOf(false) }
+
+    val rowDp = 44.dp
+    val panelWidthDp = 200.dp
+    val rowPx = with(density) { rowDp.toPx() }
+    val padPx = with(density) { 8.dp.toPx() }
+    val panelWidthPx = with(density) { panelWidthDp.toPx() }
+    val gapPx = with(density) { 8.dp.toPx() }
+    val enterPanelPx = with(density) { 10.dp.toPx() }
+
+    fun rowsFor(count: Int): Int =
+        minOf(count, ((heightPx - 2 * padPx) / rowPx).toInt().coerceAtLeast(1))
+
+    fun panelTop(letterIndex: Int, rows: Int): Float {
+        val panelHeight = rows * rowPx + 2 * padPx
+        val center = (letterIndex + 0.5f) / letters.size * heightPx
+        return (center - panelHeight / 2f).coerceIn(0f, (heightPx - panelHeight).coerceAtLeast(0f))
+    }
 
     fun scrollToLetter(letter: String) {
         val appIndex = apps.indexOfFirst { scrubKey(it.label) == letter }
@@ -1344,6 +1383,23 @@ private fun AlphabetScrubber(
                         fun update(position: Offset) {
                             val stripHeight = size.height.toFloat()
                             if (stripHeight <= 0f) return
+                            // Left of the rail the finger is choosing an app, and the letter holds.
+                            val wantsPanel = position.x < -enterPanelPx && panelApps.isNotEmpty()
+                            inPanel = wantsPanel
+                            if (wantsPanel) {
+                                val letterIndex = activeIndex ?: return
+                                val rows = rowsFor(panelApps.size)
+                                val top = panelTop(letterIndex, rows)
+                                val insideX = position.x in -(panelWidthPx + gapPx)..-gapPx
+                                val row = ((position.y - top - padPx) / rowPx).let { Math.floor(it.toDouble()).toInt() }
+                                val next = if (insideX && row in 0 until rows) row else null
+                                if (next != selectedRow) {
+                                    selectedRow = next
+                                    if (next != null) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                return
+                            }
+                            selectedRow = null
                             val y = position.y.coerceIn(0f, stripHeight)
                             val index = (y / stripHeight * letters.size)
                                 .toInt()
@@ -1356,6 +1412,8 @@ private fun AlphabetScrubber(
                             )
                             if (index != activeIndex) {
                                 activeIndex = index
+                                panelApps = apps.filter { scrubKey(it.label) == letters[index] }
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 scrollToLetter(letters[index])
                             }
                         }
@@ -1369,8 +1427,17 @@ private fun AlphabetScrubber(
                             update(change.position)
                             change.consume()
                         }
+                        val picked = if (inPanel) {
+                            selectedRow?.let { panelApps.getOrNull(it) }
+                        } else {
+                            null
+                        }
                         activeIndex = null
                         activePoint = null
+                        panelApps = emptyList()
+                        selectedRow = null
+                        inPanel = false
+                        if (picked != null) onLaunch(picked)
                     }
                 }
             },
@@ -1411,12 +1478,66 @@ private fun AlphabetScrubber(
         }
         val index = activeIndex
         val point = activePoint
-        if (index != null && point != null) {
+        if (index != null && panelApps.isNotEmpty()) {
+            val rows = rowsFor(panelApps.size)
+            val top = panelTop(index, rows)
+            val panelHeightDp = with(density) { (rows * rowPx + 2 * padPx).toDp() }
+            NoriGlassCard(
+                hazeState = hazeState,
+                shape = RoundedCornerShape(22.dp),
+                tint = Color(0xFF0B101B),
+                opacity = 0.62f,
+                blurRadius = 18.dp,
+                accent = accent,
+                borderWidth = 0.5.dp,
+                modifier = Modifier
+                    .offset { IntOffset((-(panelWidthPx + gapPx)).roundToInt(), top.roundToInt()) }
+                    .width(panelWidthDp)
+                    .height(panelHeightDp),
+            ) {
+                Column(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+                    panelApps.take(rows).forEachIndexed { row, app ->
+                        val selected = row == selectedRow
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(rowDp)
+                                .padding(horizontal = 8.dp)
+                                .then(
+                                    if (selected) {
+                                        Modifier.background(accent.copy(alpha = 0.26f), RoundedCornerShape(14.dp))
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Image(
+                                bitmap = app.displayIcon(iconPack, packPackage),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(9.dp)),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = app.label,
+                                color = if (selected) Color.White else Color.White.copy(alpha = 0.86f),
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (index != null && point != null) {
             val bubblePx = with(density) { 40.dp.toPx() }
-            val gapPx = with(density) { 4.dp.toPx() }
-            // Sit just left of the finger, with its centre on the touch Y from
-            // the first frame and clamped so it never leaves the rail.
-            val bubbleX = point.x - gapPx - bubblePx
+            val gapBubblePx = with(density) { 4.dp.toPx() }
+            // Letters with no apps still get the old letter bubble, so the rail
+            // always answers the finger.
+            val bubbleX = point.x - gapBubblePx - bubblePx
             val bubbleY = (point.y - bubblePx / 2f)
                 .coerceIn(0f, (heightPx - bubblePx).coerceAtLeast(0f))
             NoriGlassCard(
