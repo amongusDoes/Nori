@@ -397,4 +397,9 @@
     <string name="widget_editor_clock_font_import">Schrift importieren</string>
     <string name="widget_editor_clock_font_import_failed">Diese Datei ist keine nutzbare Schrift</string>
     <string name="widget_editor_clock_font_hint">Importiere eine .ttf- oder .otf-Datei, zum Beispiel Anurati von der Seite des Designers. Sie bleibt auf diesem Handy.</string>
+    <string name="widget_editor_clock_style">Stil</string>
+    <string name="wallpaper_live_title">Live-Hintergrund</string>
+    <string name="wallpaper_live_desc_off">Nutze den Hintergrund deines Handys, auch Live-Hintergründe</string>
+    <string name="wallpaper_live_desc_on">Dein System-Hintergrund wird angezeigt. Die Unschärfe ist hier schwächer. Bleibt er schwarz, starte Hina neu.</string>
+    <string name="wallpaper_live_choose">Live-Hintergrund wählen</string>
 </resources>

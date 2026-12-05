@@ -56,6 +56,8 @@ data class LauncherSettings(
     val landscapeWallpaperId: String? = null,
     /** How still wallpapers are scaled in landscape. */
     val landscapeWallpaperFit: WallpaperFit = WallpaperFit.FILL,
+    /** Show the phone's own wallpaper (including live wallpapers) behind the launcher. */
+    val useSystemWallpaper: Boolean = false,
     val homeIconsEnabled: Boolean = false,
     /** Number of home pages. Old installs keep their single page. */
     val homePageCount: Int = 1,
@@ -118,6 +120,7 @@ class LauncherSettingsStore(context: Context) {
             landscapeWallpaperFit = runCatching {
                 WallpaperFit.valueOf(prefs.getString("landscapeWallpaperFit", WallpaperFit.FILL.name)!!)
             }.getOrDefault(WallpaperFit.FILL),
+            useSystemWallpaper = prefs.getBoolean("useSystemWallpaper", false),
             homeIconsEnabled = prefs.getBoolean("homeIconsEnabled", false),
             homePageCount = normalizeHomePageCount(prefs.getInt("homePageCount", 1)),
             homeIconSize = prefs.getFloat("homeIconSize", 48f).coerceIn(28f, 80f),
@@ -150,6 +153,7 @@ class LauncherSettingsStore(context: Context) {
             .putString("hiddenWallpaperIds", settings.hiddenWallpaperIds.joinToString(","))
             .putString("landscapeWallpaperId", settings.landscapeWallpaperId)
             .putString("landscapeWallpaperFit", settings.landscapeWallpaperFit.name)
+            .putBoolean("useSystemWallpaper", settings.useSystemWallpaper)
             .putBoolean("homeIconsEnabled", settings.homeIconsEnabled)
             .putInt("homePageCount", normalizeHomePageCount(settings.homePageCount))
             .putFloat("homeIconSize", settings.homeIconSize.coerceIn(28f, 80f))

@@ -1,5 +1,14 @@
 package frqme.isa.nori.ui
 
+import frqme.isa.nori.ui.widgets.rememberBackdropInk
+import frqme.isa.nori.ui.motion.hinaSpring
+import android.view.WindowManager
+import android.os.Looper
+import android.os.Handler
+import android.graphics.drawable.ColorDrawable
+import android.content.ContextWrapper
+import android.app.WallpaperManager
+import android.app.WallpaperColors
 import frqme.isa.nori.wallpaper.WallpaperBackdrop
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -301,6 +310,7 @@ fun NoriLauncherRoot(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val landscapeId = if (isLandscape) settings.landscapeWallpaperId else null
     val orientationWallpaperId = landscapeId ?: settings.activeWallpaperId
+    val useSystemWallpaper = settings.useSystemWallpaper
     var onboardingStep by remember {
         mutableStateOf<OnboardingStep?>(
             if (settingsStore.saved.hasCompletedOnboarding) null else OnboardingStep.LONG_PRESS,
@@ -391,7 +401,7 @@ fun NoriLauncherRoot(
         cubeOpen = true
         scope.launch {
             cubeOffset.snapTo(activePage.toFloat())
-            cubeProgress.animateTo(1f, spring(stiffness = Spring.StiffnessMediumLow))
+            cubeProgress.animateTo(1f, hinaSpring())
         }
     }
 
@@ -400,7 +410,7 @@ fun NoriLauncherRoot(
         activePage = normalizeHomePage(targetPage, count)
         scope.launch {
             cubeOffset.snapTo(activePage.toFloat())
-            cubeProgress.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+            cubeProgress.animateTo(0f, hinaSpring())
             cubeOpen = false
             pageOffset.snapTo(activePage.toFloat())
         }
@@ -471,12 +481,12 @@ fun NoriLauncherRoot(
     )
     val depthElementsHidden by animateFloatAsState(
         targetValue = if (depthStage == DepthStage.SCANNING) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = hinaSpring(),
         label = "depth-elements-hidden",
     )
     val depthScanAlpha by animateFloatAsState(
         targetValue = if (depthStage == DepthStage.SCANNING) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = hinaSpring(),
         label = "depth-scan-alpha",
     )
 
@@ -545,7 +555,7 @@ fun NoriLauncherRoot(
     val activeDockSettings = if (dockEditing) dockDraft else dockStore.saved
     val editProgress by animateFloatAsState(
         targetValue = if (dockEditing) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = hinaSpring(),
         label = "dock-edit-progress",
     )
 
@@ -639,7 +649,7 @@ fun NoriLauncherRoot(
         } else {
             pageOffset.animateTo(
                 activePage.toFloat(),
-                spring(stiffness = Spring.StiffnessMediumLow),
+                hinaSpring(),
             )
         }
         // Old page rectangles must never guard swipes on the new page.
@@ -651,7 +661,7 @@ fun NoriLauncherRoot(
 
     val widgetsProgress by animateFloatAsState(
         targetValue = if (widgetsEditing) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = hinaSpring(),
         label = "widget-edit-progress",
     )
 
@@ -677,7 +687,7 @@ fun NoriLauncherRoot(
     var widgetSheetCollapsed by remember { mutableStateOf(false) }
     val widgetSheetCollapsedProgress by animateFloatAsState(
         targetValue = if (widgetSheetCollapsed) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = hinaSpring(),
         label = "widget-sheet-collapsed",
     )
 
@@ -1367,7 +1377,7 @@ fun NoriLauncherRoot(
     val accentTarget = palette.firstOrNull()?.let { Color(it) } ?: Color.White
     val accent by animateColorAsState(
         targetValue = accentTarget,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = hinaSpring(),
         label = "belt-accent",
     )
     // Cube overview backdrop: sampled wallpaper tones, or neutral gray before
@@ -1480,14 +1490,79 @@ fun NoriLauncherRoot(
 
     // Let widgets (the clock) see what is drawn behind them.
     val backdropFit = if (isLandscape) settings.landscapeWallpaperFit else WallpaperFit.FILL
+    // System (live) wallpaper: let the phone's wallpaper window show through.
+    val hinaActivity = remember(view) {
+        var c = view.context
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        c as? Activity
+    }
+    val hinaWallpaperManager = remember(context) { WallpaperManager.getInstance(context) }
+    var systemDarkText by remember { mutableStateOf<Boolean?>(null) }
+    DisposableEffect(hinaWallpaperManager, useSystemWallpaper) {
+        if (!useSystemWallpaper) {
+            systemDarkText = null
+            onDispose { }
+        } else {
+            fun read() {
+                systemDarkText = hinaWallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.let {
+                    (it.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0
+                }
+            }
+            read()
+            val listener = WallpaperManager.OnColorsChangedListener { _, _ -> read() }
+            hinaWallpaperManager.addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
+            onDispose { hinaWallpaperManager.removeOnColorsChangedListener(listener) }
+        }
+    }
     SideEffect {
         WallpaperBackdrop.preset = activePreset
         WallpaperBackdrop.fit = backdropFit
+        WallpaperBackdrop.useSystem = useSystemWallpaper
+        WallpaperBackdrop.systemDarkText = systemDarkText
+        hinaActivity?.window?.let { w ->
+            if (useSystemWallpaper) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                w.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+            } else {
+                w.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                w.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
+            }
+        }
+    }
+
+    // Pixel-style return: home settles in from a slight zoom after an app closes.
+    val returnScale = remember { androidx.compose.animation.core.Animatable(1f) }
+    val returnScope = rememberCoroutineScope()
+    val returnOwner = LocalLifecycleOwner.current
+    DisposableEffect(returnOwner) {
+        var wasPaused = false
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) wasPaused = true
+            if (event == Lifecycle.Event.ON_RESUME && wasPaused) {
+                wasPaused = false
+                returnScope.launch {
+                    returnScale.snapTo(1.045f)
+                    returnScale.animateTo(
+                        1f,
+                        androidx.compose.animation.core.tween(
+                            340,
+                            easing = androidx.compose.animation.core.EaseOutQuart,
+                        ),
+                    )
+                }
+            }
+        }
+        returnOwner.lifecycle.addObserver(observer)
+        onDispose { returnOwner.lifecycle.removeObserver(observer) }
     }
 
     Box(
         modifier
             .fillMaxSize()
+            .graphicsLayer {
+                scaleX = returnScale.value
+                scaleY = returnScale.value
+            }
             .pointerInput(cubeOpen, settings.homePageCount) {
                 if (!cubeOpen) return@pointerInput
                 val count = normalizeHomePageCount(settings.homePageCount)
@@ -1538,7 +1613,7 @@ fun NoriLauncherRoot(
                             scope.launch {
                                 cubeOffset.animateTo(
                                     target.toFloat(),
-                                    spring(stiffness = Spring.StiffnessMediumLow),
+                                    hinaSpring(),
                                 )
                             }
                         } else {
@@ -1574,7 +1649,7 @@ fun NoriLauncherRoot(
                     ),
             ) {
                 val irisTargetPreset = if (irisAnimating) presets.firstOrNull { it.id == irisTargetId } else null
-                IrisWallpaperLayer(
+                if (!useSystemWallpaper) IrisWallpaperLayer(
                     current = irisTargetPreset ?: activePreset,
                     previous = if (irisAnimating) (irisPrevious ?: activePreset) else null,
                     tapCenter = irisTapCenter,
@@ -1868,7 +1943,7 @@ fun NoriLauncherRoot(
                                             launch {
                                                 pageOffset.animateTo(
                                                     pageStart.toFloat(),
-                                                    spring(stiffness = Spring.StiffnessMediumLow),
+                                                    hinaSpring(),
                                                 )
                                             }
                                         }
@@ -2549,14 +2624,14 @@ fun NoriLauncherRoot(
 
         AnimatedVisibility(
             visible = widgetsEditing,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            enter = fadeIn(animationSpec = hinaSpring()) +
                 slideInVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     initialOffsetY = { it / 5 },
                 ),
-            exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            exit = fadeOut(animationSpec = hinaSpring()) +
                 slideOutVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     targetOffsetY = { it / 5 },
                 ),
             label = "widget-editor-sheet",
@@ -2607,14 +2682,14 @@ fun NoriLauncherRoot(
                 // Sits in the grid's dock reserve, so it never covers a widget.
                 AnimatedVisibility(
                     visible = widgetSheetCollapsed,
-                    enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                    enter = fadeIn(animationSpec = hinaSpring()) +
                         slideInVertically(
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            animationSpec = hinaSpring(),
                             initialOffsetY = { it / 3 },
                         ),
-                    exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                    exit = fadeOut(animationSpec = hinaSpring()) +
                         slideOutVertically(
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            animationSpec = hinaSpring(),
                             targetOffsetY = { it / 3 },
                         ),
                     label = "widget-editor-collapsed-pill",
@@ -2781,14 +2856,14 @@ fun NoriLauncherRoot(
 
         AnimatedVisibility(
             visible = settingsOpen,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            enter = fadeIn(animationSpec = hinaSpring()) +
                 slideInVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     initialOffsetY = { it / 10 },
                 ),
-            exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            exit = fadeOut(animationSpec = hinaSpring()) +
                 slideOutVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     targetOffsetY = { it / 10 },
                 ),
             label = "settings-screen",
@@ -2892,14 +2967,14 @@ fun NoriLauncherRoot(
 
         AnimatedVisibility(
             visible = hiddenAppsOpen,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            enter = fadeIn(animationSpec = hinaSpring()) +
                 slideInHorizontally(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     initialOffsetX = { it / 8 },
                 ),
-            exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            exit = fadeOut(animationSpec = hinaSpring()) +
                 slideOutHorizontally(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     targetOffsetX = { it / 8 },
                 ),
             label = "hidden-apps-screen",
@@ -2937,14 +3012,14 @@ fun NoriLauncherRoot(
 
         AnimatedVisibility(
             visible = wallpaperManagerOpen,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            enter = fadeIn(animationSpec = hinaSpring()) +
                 slideInHorizontally(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     initialOffsetX = { it / 6 },
                 ),
-            exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+            exit = fadeOut(animationSpec = hinaSpring()) +
                 slideOutHorizontally(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     targetOffsetX = { it / 6 },
                 ),
             label = "wallpaper-manager-screen",
@@ -2966,6 +3041,10 @@ fun NoriLauncherRoot(
                 },
                 onLandscapeFitChange = { fit ->
                     settingsStore.save(settingsStore.saved.copy(landscapeWallpaperFit = fit))
+                },
+                useSystemWallpaper = settings.useSystemWallpaper,
+                onUseSystemWallpaperChange = { enabled ->
+                    settingsStore.save(settingsStore.saved.copy(useSystemWallpaper = enabled))
                 },
                 onBack = {
                     wallpaperManagerOpen = false
@@ -3057,8 +3136,10 @@ private fun HomePageIndicator(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
+    val ink = rememberBackdropInk()
+    val dotColor = if (ink.dark) ink.color else accent
     Row(
-        modifier,
+        modifier.then(ink.measure),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -3066,12 +3147,12 @@ private fun HomePageIndicator(
             key(index) {
                 val dotWidth by animateDpAsState(
                     targetValue = if (index == activePage) 16.dp else 6.dp,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     label = "home-page-dot-width",
                 )
                 val dotAlpha by animateFloatAsState(
                     targetValue = if (index == activePage) 0.82f else 0.32f,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = hinaSpring(),
                     label = "home-page-dot-alpha",
                 )
                 Box(
@@ -3079,7 +3160,7 @@ private fun HomePageIndicator(
                         .padding(horizontal = 2.dp)
                         .size(width = dotWidth, height = 6.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(accent.copy(alpha = dotAlpha)),
+                        .background(dotColor.copy(alpha = dotAlpha)),
                 )
             }
         }

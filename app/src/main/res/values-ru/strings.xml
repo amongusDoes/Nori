@@ -397,4 +397,9 @@
     <string name="widget_editor_clock_font_import">Импорт шрифта</string>
     <string name="widget_editor_clock_font_import_failed">Этот файл не является шрифтом</string>
     <string name="widget_editor_clock_font_hint">Импортируйте файл .ttf или .otf, например Anurati со страницы автора. Он остаётся только на этом телефоне.</string>
+    <string name="widget_editor_clock_style">Стиль</string>
+    <string name="wallpaper_live_title">Живые обои</string>
+    <string name="wallpaper_live_desc_off">Используйте обои телефона, включая живые обои</string>
+    <string name="wallpaper_live_desc_on">Показаны системные обои. Размытие в этом режиме слабее. Если экран остаётся чёрным, перезапустите Hina.</string>
+    <string name="wallpaper_live_choose">Выбрать живые обои</string>
 </resources>

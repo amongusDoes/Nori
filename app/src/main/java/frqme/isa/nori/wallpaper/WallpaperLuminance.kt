@@ -22,6 +22,12 @@ import kotlin.math.min
 object WallpaperBackdrop {
     var preset by mutableStateOf<WallpaperPreset?>(null)
     var fit by mutableStateOf(WallpaperFit.FILL)
+
+    /** True while the system wallpaper (maybe a live wallpaper) is shown instead of Hina's own. */
+    var useSystem by mutableStateOf(false)
+
+    /** Whether the system wallpaper says dark text reads well on it. Null if unknown. */
+    var systemDarkText by mutableStateOf<Boolean?>(null)
 }
 
 private class LumaGrid(val width: Int, val height: Int, val values: FloatArray) {

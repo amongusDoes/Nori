@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui.widgets
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -465,6 +466,21 @@ fun WidgetEditorSheet(
                                         label = theme.label,
                                         active = selected.clockTheme == theme,
                                     ) { onChange(selected.copy(clockTheme = theme)) }
+                                }
+                            }
+
+                            Spacer(Modifier.height(10.dp))
+                            Text(text = stringResource(R.string.widget_editor_clock_style), color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                ClockStyle.entries.forEach { s ->
+                                    GlassChip(
+                                        label = s.label,
+                                        active = selected.clockStyle == s,
+                                    ) { onChange(selected.copy(clockStyle = s)) }
                                 }
                             }
 

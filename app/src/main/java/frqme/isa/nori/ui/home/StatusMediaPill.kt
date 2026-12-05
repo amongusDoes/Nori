@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui.home
 
+import frqme.isa.nori.ui.widgets.rememberBackdropInk
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
@@ -46,16 +47,15 @@ fun StatusMediaPill(
     val quick = rememberQuickState()
 
     val accent = palette.firstOrNull()?.let { Color(it) } ?: Color.White
-    val contentColor = if (palette.firstOrNull()?.let { Hct.fromInt(it).tone > 55.0 } == true) {
-        Color(0xFF0B0F14)
-    } else {
-        Color(0xFFF8FAFC)
-    }
+    val ink = rememberBackdropInk(
+        fallbackDark = palette.firstOrNull()?.let { Hct.fromInt(it).tone > 55.0 } == true,
+    )
+    val contentColor = ink.color
 
     GlassContainer(
         style = glassStyleFor(accent, blurRadius = 10f, cornerRadius = 26f)
             .copy(tintAlpha = 0.16f, grainIntensity = 0f),
-        modifier = modifier,
+        modifier = modifier.then(ink.measure),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

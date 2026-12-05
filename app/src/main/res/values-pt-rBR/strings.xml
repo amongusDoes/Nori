@@ -397,4 +397,9 @@
     <string name="widget_editor_clock_font_import">Importar fonte</string>
     <string name="widget_editor_clock_font_import_failed">Esse arquivo não é uma fonte válida</string>
     <string name="widget_editor_clock_font_hint">Importe um arquivo .ttf ou .otf, por exemplo Anurati da página do designer. Ele fica só neste celular.</string>
+    <string name="widget_editor_clock_style">Estilo</string>
+    <string name="wallpaper_live_title">Plano de fundo animado</string>
+    <string name="wallpaper_live_desc_off">Usa o plano de fundo do celular, inclusive animados</string>
+    <string name="wallpaper_live_desc_on">Mostrando o plano de fundo do sistema. O desfoque é mais leve neste modo. Se ficar preto, reinicie o Hina.</string>
+    <string name="wallpaper_live_choose">Escolher plano de fundo animado</string>
 </resources>

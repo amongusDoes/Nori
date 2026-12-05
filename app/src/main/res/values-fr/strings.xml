@@ -397,4 +397,9 @@
     <string name="widget_editor_clock_font_import">Importer une police</string>
     <string name="widget_editor_clock_font_import_failed">Ce fichier n\'est pas une police utilisable</string>
     <string name="widget_editor_clock_font_hint">Importez un fichier .ttf ou .otf, par exemple Anurati depuis la page du créateur. Il reste sur ce téléphone.</string>
+    <string name="widget_editor_clock_style">Style</string>
+    <string name="wallpaper_live_title">Fond d\'écran animé</string>
+    <string name="wallpaper_live_desc_off">Utilise le fond d\'écran du téléphone, y compris les fonds animés</string>
+    <string name="wallpaper_live_desc_on">Le fond d\'écran système est affiché. Le flou est plus léger dans ce mode. S\'il reste noir, redémarrez Hina.</string>
+    <string name="wallpaper_live_choose">Choisir un fond animé</string>
 </resources>

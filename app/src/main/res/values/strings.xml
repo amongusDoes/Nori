@@ -352,4 +352,9 @@
     <string name="widget_editor_clock_font_import">Import font</string>
     <string name="widget_editor_clock_font_import_failed">That file is not a usable font</string>
     <string name="widget_editor_clock_font_hint">Import a .ttf or .otf file, for example Anurati from the designer\'s page. It stays on this phone.</string>
+    <string name="widget_editor_clock_style">Style</string>
+    <string name="wallpaper_live_title">Live wallpaper</string>
+    <string name="wallpaper_live_desc_off">Use your phone\'s own wallpaper, including live wallpapers</string>
+    <string name="wallpaper_live_desc_on">Showing your system wallpaper. Blur is lighter in this mode. If it stays black, restart Hina.</string>
+    <string name="wallpaper_live_choose">Choose live wallpaper</string>
 </resources>

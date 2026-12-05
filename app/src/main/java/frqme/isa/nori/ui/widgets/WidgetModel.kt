@@ -91,6 +91,15 @@ enum class ClockFont(val label: String) {
     CUSTOM("Custom"),
 }
 
+/** Layout of the clock digits. */
+enum class ClockStyle(val label: String) {
+    CLASSIC("Classic"),
+    STACKED("Stacked"),
+    SPLIT("Split"),
+    OUTLINE("Outline"),
+    ANALOG("Analog"),
+}
+
 data class WidgetItem(
     val id: String = UUID.randomUUID().toString(),
     val type: WidgetType,
@@ -109,6 +118,7 @@ data class WidgetItem(
     val clockBlur: Float = 16f,
     val clockColor: ClockColor = ClockColor.AUTO,
     val clockFont: ClockFont = ClockFont.SYSTEM,
+    val clockStyle: ClockStyle = ClockStyle.CLASSIC,
     val showTime: Boolean = true,
     val showDate: Boolean = true,
     val showSeconds: Boolean = false,
@@ -256,6 +266,9 @@ class WidgetSettingsStore(context: Context, private val landscape: Boolean = fal
                     clockFont = runCatching {
                         ClockFont.valueOf(obj.optString("clockFont", ClockFont.SYSTEM.name))
                     }.getOrDefault(ClockFont.SYSTEM),
+                    clockStyle = runCatching {
+                        ClockStyle.valueOf(obj.optString("clockStyle", ClockStyle.CLASSIC.name))
+                    }.getOrDefault(ClockStyle.CLASSIC),
                     showTime = obj.optBoolean("showTime", true),
                     showDate = obj.optBoolean("showDate", true),
                     showSeconds = obj.optBoolean("showSeconds", false),
@@ -313,6 +326,7 @@ class WidgetSettingsStore(context: Context, private val landscape: Boolean = fal
                     .put("clockBlur", item.clockBlur.toDouble())
                     .put("clockColor", item.clockColor.name)
                     .put("clockFont", item.clockFont.name)
+                    .put("clockStyle", item.clockStyle.name)
                     .put("showTime", item.showTime)
                     .put("showDate", item.showDate)
                     .put("showSeconds", item.showSeconds)

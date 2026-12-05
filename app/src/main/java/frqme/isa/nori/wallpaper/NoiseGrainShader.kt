@@ -1,5 +1,10 @@
 package frqme.isa.nori.wallpaper
 
+import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import android.os.SystemClock
 import android.graphics.RuntimeShader
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -44,11 +49,17 @@ fun NoiseGrainOverlay(
     val shader = remember { RuntimeShader(GRAIN_AGSL) }
     val timeSeconds = remember { mutableFloatStateOf(0f) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     if (intensity > 0f) {
-        LaunchedEffect(Unit) {
-            val start = withFrameMillis { it }
-            while (true) {
-                withFrameMillis { now -> timeSeconds.floatValue = (now - start) / 1000f }
+        LaunchedEffect(lifecycleOwner) {
+            // The shader only changes 18 times a second, and nothing should
+            // render while the launcher is behind another app.
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                val start = SystemClock.uptimeMillis()
+                while (true) {
+                    delay(55L)
+                    timeSeconds.floatValue = (SystemClock.uptimeMillis() - start) / 1000f
+                }
             }
         }
     }

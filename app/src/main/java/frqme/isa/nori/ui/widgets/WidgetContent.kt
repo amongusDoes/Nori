@@ -1,5 +1,21 @@
 package frqme.isa.nori.ui.widgets
 
+import kotlin.math.sin
+import kotlin.math.cos
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.key
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.EaseOutQuart
+import androidx.compose.animation.core.EaseInCubic
+import androidx.compose.animation.AnimatedContent
 import frqme.isa.nori.wallpaper.WallpaperLuminance
 import frqme.isa.nori.wallpaper.WallpaperBackdrop
 import androidx.compose.ui.text.font.FontFamily
@@ -178,7 +194,7 @@ private fun GlassWidgetFrame(
                     ),
                 ),
         )
-        Box(
+        BackdropInkScope(
             Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
             content = content,
@@ -254,7 +270,11 @@ private fun ClockWidget(
     val averageTone = remember(palette) {
         if (palette.isEmpty()) 50.0 else palette.map { Hct.fromInt(it).tone }.average()
     }
-    val autoDark = backdropLuma?.let { it > 0.55f } ?: (averageTone > 55.0)
+    val autoDark = if (WallpaperBackdrop.useSystem) {
+        WallpaperBackdrop.systemDarkText ?: (averageTone > 55.0)
+    } else {
+        backdropLuma?.let { it > 0.55f } ?: (averageTone > 55.0)
+    }
     val darkInk = when (item.clockColor) {
         ClockColor.AUTO -> autoDark
         ClockColor.LIGHT -> false
@@ -292,6 +312,7 @@ private fun ClockWidget(
                 hazeState = hazeState,
                 fontFamily = clockFamily,
                 spaced = useCustomFont,
+                clockStyle = item.clockStyle,
             )
 
             ClockTheme.MATERIAL -> ClockFace(
@@ -307,6 +328,7 @@ private fun ClockWidget(
                 hazeState = hazeState,
                 fontFamily = clockFamily,
                 spaced = useCustomFont,
+                clockStyle = item.clockStyle,
             )
 
             ClockTheme.GLASS -> ClockFace(
@@ -322,6 +344,7 @@ private fun ClockWidget(
                 hazeState = hazeState,
                 fontFamily = clockFamily,
                 spaced = useCustomFont,
+                clockStyle = item.clockStyle,
             )
         }
     }
@@ -378,19 +401,37 @@ private fun ClockFace(
     hazeState: HazeState,
     fontFamily: FontFamily,
     spaced: Boolean,
+    clockStyle: ClockStyle,
 ) {
+    val timeSpacing = if (spaced) (3f * item.clockScale).sp else (-1.5f * item.clockScale).sp
     val numbers: @Composable () -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (time.isNotEmpty()) {
-                Text(
-                    text = time,
-                    color = color,
-                    style = shadow,
-                    fontFamily = fontFamily,
-                    fontWeight = weight,
-                    fontSize = timeSize,
-                    letterSpacing = if (spaced) (3f * item.clockScale).sp else (-1.5f * item.clockScale).sp,
-                )
+                val parts = time.split(":")
+                val hh = parts.getOrNull(0).orEmpty()
+                val mm = parts.getOrNull(1).orEmpty()
+                when (clockStyle) {
+                    ClockStyle.CLASSIC ->
+                        RollingText(time, color, shadow, fontFamily, weight, timeSize, timeSpacing)
+                    ClockStyle.STACKED -> {
+                        RollingText(hh, color, shadow, fontFamily, FontWeight.Bold, timeSize * 1.2f, timeSpacing, timeSize)
+                        RollingText(mm, color, shadow, fontFamily, FontWeight.ExtraLight, timeSize * 1.2f, timeSpacing, timeSize)
+                    }
+                    ClockStyle.SPLIT -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        RollingText(hh, color, shadow, fontFamily, FontWeight.Bold, timeSize, timeSpacing)
+                        RollingText(mm, color, shadow, fontFamily, FontWeight.ExtraLight, timeSize, timeSpacing)
+                    }
+                    ClockStyle.OUTLINE -> Text(
+                        text = time,
+                        color = color,
+                        style = TextStyle(drawStyle = Stroke(width = 3f)),
+                        fontFamily = fontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = timeSize,
+                        letterSpacing = timeSpacing,
+                    )
+                    ClockStyle.ANALOG -> AnalogClock(color, secondary, (timeSize.value * 1.7f).dp)
+                }
             }
             if (date.isNotEmpty()) {
                 if (time.isNotEmpty()) Spacer(Modifier.height(2.dp))
@@ -504,7 +545,7 @@ private fun MediaWidget(
                     Column(Modifier.align(Alignment.CenterVertically)) {
                         Text(
                             text = now.title.ifBlank { stringResource(R.string.now_playing_nothing) },
-                            color = Color.White,
+                            color = LocalBackdropInk.current,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -512,7 +553,7 @@ private fun MediaWidget(
                         )
                         Text(
                             text = now.artist.ifBlank { stringResource(R.string.now_playing_start_music) },
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = LocalBackdropInk.current.copy(alpha = 0.6f),
                             fontSize = 10.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -573,7 +614,7 @@ private fun MediaButton(
         Image(
             painter = painterResource(icon),
             contentDescription = label,
-            colorFilter = ColorFilter.tint(if (filled) Color(0xFF0F172A) else Color.White),
+            colorFilter = ColorFilter.tint(if (filled) Color(0xFF0F172A) else LocalBackdropInk.current),
             modifier = Modifier.size(if (filled) 18.dp else 15.dp),
         )
     }
@@ -633,7 +674,7 @@ private fun ShortcutsWidget(
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = app.label,
-                            color = Color.White.copy(alpha = 0.72f),
+                            color = LocalBackdropInk.current.copy(alpha = 0.72f),
                             fontSize = 9.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -642,5 +683,87 @@ private fun ShortcutsWidget(
                 }
             }
         }
+    }
+}
+
+/** Time text where each character rolls up when it changes. */
+@Composable
+private fun RollingText(
+    text: String,
+    color: Color,
+    style: TextStyle,
+    fontFamily: FontFamily,
+    weight: FontWeight,
+    size: TextUnit,
+    letterSpacing: TextUnit,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+) {
+    Row {
+        text.forEachIndexed { index, ch ->
+            key(index) {
+                AnimatedContent(
+                    targetState = ch,
+                    transitionSpec = {
+                        (slideInVertically(tween(260, easing = EaseOutQuart)) { it / 2 } + fadeIn(tween(200))) togetherWith
+                            (slideOutVertically(tween(160, easing = EaseInCubic)) { -it / 2 } + fadeOut(tween(120)))
+                    },
+                    label = "clock-digit",
+                ) { c ->
+                    Text(
+                        text = c.toString(),
+                        color = color,
+                        style = style,
+                        fontFamily = fontFamily,
+                        fontWeight = weight,
+                        fontSize = size,
+                        letterSpacing = letterSpacing,
+                        lineHeight = lineHeight,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Minimal analog face: twelve ticks, hour and minute hands. */
+@Composable
+private fun AnalogClock(color: Color, secondary: Color, diameter: Dp) {
+    var now by remember { mutableStateOf(LocalTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(1000L)
+            now = LocalTime.now()
+        }
+    }
+    Canvas(Modifier.size(diameter)) {
+        val c = center
+        val r = this.size.minDimension / 2f
+        for (i in 0 until 12) {
+            val a = Math.toRadians(i * 30.0 - 90.0)
+            val major = i % 3 == 0
+            val inner = r * (if (major) 0.82f else 0.9f)
+            drawLine(
+                color = secondary,
+                start = Offset(c.x + (cos(a) * inner).toFloat(), c.y + (sin(a) * inner).toFloat()),
+                end = Offset(c.x + (cos(a) * r * 0.97f).toFloat(), c.y + (sin(a) * r * 0.97f).toFloat()),
+                strokeWidth = if (major) 3f else 1.5f,
+                cap = StrokeCap.Round,
+            )
+        }
+        val minute = now.minute + now.second / 60f
+        val hour = (now.hour % 12) + minute / 60f
+        fun hand(angleDeg: Double, length: Float, width: Float) {
+            val a = Math.toRadians(angleDeg)
+            drawLine(
+                color = color,
+                start = c,
+                end = Offset(c.x + (cos(a) * length).toFloat(), c.y + (sin(a) * length).toFloat()),
+                strokeWidth = width,
+                cap = StrokeCap.Round,
+            )
+        }
+        hand(hour * 30.0 - 90.0, r * 0.5f, 7f)
+        hand(minute * 6.0 - 90.0, r * 0.76f, 4.5f)
+        drawCircle(color = color, radius = 5f, center = c)
     }
 }

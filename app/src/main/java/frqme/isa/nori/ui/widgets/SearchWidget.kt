@@ -77,7 +77,7 @@ internal fun SearchWidget(
 
     // A widget cell is a full grid row; the bar itself stays a slim QSB-height
     // capsule centred in that cell instead of inflating to fill it.
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BackdropInkScope(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         NoriGlassCard(
             hazeState = hazeState,
             shape = outerShape,
@@ -102,13 +102,13 @@ internal fun SearchWidget(
                         Image(
                             painter = painterResource(R.drawable.ic_widget_search),
                             contentDescription = null,
-                            colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.84f)),
+                            colorFilter = ColorFilter.tint(LocalBackdropInk.current.copy(alpha = 0.84f)),
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.width(9.dp))
                         Text(
                             text = stringResource(R.string.search_widget_hint),
-                            color = Color.White.copy(alpha = 0.62f),
+                            color = LocalBackdropInk.current.copy(alpha = 0.62f),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Light,
                             maxLines = 1,
@@ -177,7 +177,7 @@ internal fun SearchWidget(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.search_widget_google),
-                                        color = Color.White.copy(alpha = 0.48f),
+                                        color = LocalBackdropInk.current.copy(alpha = 0.48f),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Light,
                                         maxLines = 1,

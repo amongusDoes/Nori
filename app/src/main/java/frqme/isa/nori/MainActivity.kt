@@ -1,5 +1,7 @@
 package frqme.isa.nori
 
+import frqme.isa.nori.drawer.LaunchOrigin
+import android.view.MotionEvent
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -40,6 +42,11 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (isHomeIntent(intent)) homeIntentTick++
         handleAuthIntent(intent)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) LaunchOrigin.record(ev.x, ev.y)
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun handleAuthIntent(intent: Intent?) {
