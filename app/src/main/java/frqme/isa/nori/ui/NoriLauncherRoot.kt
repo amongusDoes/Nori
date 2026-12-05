@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui
 
+import androidx.activity.result.PickVisualMediaRequest
 import frqme.isa.nori.ui.widgets.rememberBackdropInk
 import frqme.isa.nori.ui.motion.hinaSpring
 import android.view.WindowManager
@@ -310,7 +311,8 @@ fun NoriLauncherRoot(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val landscapeId = if (isLandscape) settings.landscapeWallpaperId else null
     val orientationWallpaperId = landscapeId ?: settings.activeWallpaperId
-    val useSystemWallpaper = settings.useSystemWallpaper
+    // System-wallpaper mode was removed (it showed black); video wallpapers replace it.
+    val useSystemWallpaper = false
     var onboardingStep by remember {
         mutableStateOf<OnboardingStep?>(
             if (settingsStore.saved.hasCompletedOnboarding) null else OnboardingStep.LONG_PRESS,
@@ -389,6 +391,27 @@ fun NoriLauncherRoot(
 
     var exportIncludeWallpapers by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
+
+    val pickVideoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) {
+            Toast.makeText(context, context.getString(R.string.toast_video_wallpaper_adding), Toast.LENGTH_SHORT).show()
+            scope.launch {
+                val newPreset = withContext(Dispatchers.IO) { CustomWallpapers.addVideoFromUri(context, uri) }
+                if (newPreset == null) {
+                    Toast.makeText(context, context.getString(R.string.toast_video_wallpaper_failed), Toast.LENGTH_SHORT).show()
+                } else {
+                    customPresets = CustomWallpapers.load(context)
+                    val savedNow = settingsStore.saved
+                    val withNew = if (landscapeId != null) {
+                        savedNow.copy(landscapeWallpaperId = newPreset.id)
+                    } else {
+                        savedNow.copy(activeWallpaperId = newPreset.id)
+                    }
+                    settingsStore.save(withNew.copy(hiddenWallpaperIds = savedNow.hiddenWallpaperIds - newPreset.id))
+                }
+            }
+        }
+    }
 
     fun openHomeCube() {
         if (cubeOpen) return
@@ -3042,10 +3065,6 @@ fun NoriLauncherRoot(
                 onLandscapeFitChange = { fit ->
                     settingsStore.save(settingsStore.saved.copy(landscapeWallpaperFit = fit))
                 },
-                useSystemWallpaper = settings.useSystemWallpaper,
-                onUseSystemWallpaperChange = { enabled ->
-                    settingsStore.save(settingsStore.saved.copy(useSystemWallpaper = enabled))
-                },
                 onBack = {
                     wallpaperManagerOpen = false
                     if (wallpaperReturnsToSettings) settingsOpen = true
@@ -3064,6 +3083,11 @@ fun NoriLauncherRoot(
                 },
                 onDelete = { id -> deleteWallpaper(id) },
                 onAddWallpaper = { pickWallpaperLauncher.launch("image/*") },
+                onAddVideoWallpaper = {
+                    pickVideoLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                    )
+                },
                 onOpenMarketplace = { openMarketplace("wallpapers") },
                 depthAvailable = settings.depthWallpapersEnabled &&
                     activePreset.source is WallpaperSource.ImageUri,

@@ -402,4 +402,7 @@
     <string name="wallpaper_live_desc_off">Используйте обои телефона, включая живые обои</string>
     <string name="wallpaper_live_desc_on">Показаны системные обои. Размытие в этом режиме слабее. Если экран остаётся чёрным, перезапустите Hina.</string>
     <string name="wallpaper_live_choose">Выбрать живые обои</string>
+    <string name="wallpaper_add_video_button">Добавить видеообои</string>
+    <string name="toast_video_wallpaper_adding">Добавление видео…</string>
+    <string name="toast_video_wallpaper_failed">Не удалось добавить это видео</string>
 </resources>

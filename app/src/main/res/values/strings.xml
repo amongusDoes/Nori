@@ -357,4 +357,7 @@
     <string name="wallpaper_live_desc_off">Use your phone\'s own wallpaper, including live wallpapers</string>
     <string name="wallpaper_live_desc_on">Showing your system wallpaper. Blur is lighter in this mode. If it stays black, restart Hina.</string>
     <string name="wallpaper_live_choose">Choose live wallpaper</string>
+    <string name="wallpaper_add_video_button">Add video wallpaper</string>
+    <string name="toast_video_wallpaper_adding">Adding video…</string>
+    <string name="toast_video_wallpaper_failed">Couldn\'t add that video</string>
 </resources>

@@ -402,4 +402,7 @@
     <string name="wallpaper_live_desc_off">Usa o plano de fundo do celular, inclusive animados</string>
     <string name="wallpaper_live_desc_on">Mostrando o plano de fundo do sistema. O desfoque é mais leve neste modo. Se ficar preto, reinicie o Hina.</string>
     <string name="wallpaper_live_choose">Escolher plano de fundo animado</string>
+    <string name="wallpaper_add_video_button">Adicionar plano de fundo em vídeo</string>
+    <string name="toast_video_wallpaper_adding">Adicionando vídeo…</string>
+    <string name="toast_video_wallpaper_failed">Não foi possível adicionar esse vídeo</string>
 </resources>

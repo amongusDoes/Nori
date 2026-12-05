@@ -85,7 +85,7 @@ private fun WallpaperSourceLayer(
         // between the clock and the rest of the home UI.
         is WallpaperSource.DepthImage -> StillImageWallpaper(uri = source.backgroundUri, modifier = modifier)
 
-        is WallpaperSource.VideoUri -> VideoWallpaper(uri = source.uri, modifier = modifier)
+        is WallpaperSource.VideoUri -> VideoWallpaper(uri = source.uri, fit = fit, modifier = modifier)
 
         is WallpaperSource.Solid -> Box(modifier.background(Color(source.argb)))
 

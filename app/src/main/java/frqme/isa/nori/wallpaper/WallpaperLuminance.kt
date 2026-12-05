@@ -1,5 +1,7 @@
 package frqme.isa.nori.wallpaper
 
+import android.media.MediaMetadataRetriever
+import android.graphics.Bitmap
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Color as AColor
@@ -56,6 +58,7 @@ object WallpaperLuminance {
             is WallpaperSource.Solid -> luma(source.argb)
             is WallpaperSource.Gradient -> gradientLuma(source.argbColors, viewport, rect)
             is WallpaperSource.ImageUri -> imageLuma(context, source.uri, fit, viewport, rect)
+            is WallpaperSource.VideoUri -> imageLuma(context, source.uri, fit, viewport, rect, video = true)
             // The depth cutout is aligned to a cropped background, so always Fill here.
             is WallpaperSource.DepthImage ->
                 imageLuma(context, source.backgroundUri, WallpaperFit.FILL, viewport, rect)
@@ -99,8 +102,9 @@ object WallpaperLuminance {
         fit: WallpaperFit,
         viewport: IntSize,
         rect: Rect,
+        video: Boolean = false,
     ): Float? {
-        val grid = grid(context, uri) ?: return null
+        val grid = grid(context, uri, video) ?: return null
         val vw = viewport.width.toFloat()
         val vh = viewport.height.toFloat()
         val gw = grid.width.toFloat()
@@ -125,9 +129,40 @@ object WallpaperLuminance {
         return sum / n
     }
 
-    private fun grid(context: Context, uri: Uri): LumaGrid? {
+    private fun videoGrid(context: Context, uri: Uri): LumaGrid? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            val full = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            if (full == null) {
+                null
+            } else {
+                val scale = 256f / max(full.width, full.height)
+                val bmp = if (scale < 1f) {
+                    Bitmap.createScaledBitmap(
+                        full,
+                        (full.width * scale).toInt().coerceAtLeast(1),
+                        (full.height * scale).toInt().coerceAtLeast(1),
+                        true,
+                    )
+                } else {
+                    full
+                }
+                val px = IntArray(bmp.width * bmp.height)
+                bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                LumaGrid(bmp.width, bmp.height, FloatArray(px.size) { luma(px[it]) })
+            }
+        } catch (e: Exception) {
+            null
+        } finally {
+            retriever.release()
+        }
+    }
+
+    private fun grid(context: Context, uri: Uri, video: Boolean = false): LumaGrid? {
         val key = cacheKey(uri)
         cache.get(key)?.let { return it }
+        if (video) return videoGrid(context, uri)?.also { cache.put(key, it) }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open(context, uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

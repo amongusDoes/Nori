@@ -402,4 +402,7 @@
     <string name="wallpaper_live_desc_off">Nutze den Hintergrund deines Handys, auch Live-Hintergründe</string>
     <string name="wallpaper_live_desc_on">Dein System-Hintergrund wird angezeigt. Die Unschärfe ist hier schwächer. Bleibt er schwarz, starte Hina neu.</string>
     <string name="wallpaper_live_choose">Live-Hintergrund wählen</string>
+    <string name="wallpaper_add_video_button">Video-Hintergrund hinzufügen</string>
+    <string name="toast_video_wallpaper_adding">Video wird hinzugefügt…</string>
+    <string name="toast_video_wallpaper_failed">Dieses Video konnte nicht hinzugefügt werden</string>
 </resources>

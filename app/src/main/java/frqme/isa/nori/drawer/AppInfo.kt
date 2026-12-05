@@ -1,5 +1,6 @@
 package frqme.isa.nori.drawer
 
+import frqme.isa.nori.R
 import android.os.Process
 import android.os.Bundle
 import android.graphics.Rect
@@ -39,26 +40,23 @@ data class AppInfo(
 }
 
 /**
- * Starts an app the way a stock launcher does: through LauncherApps, with the
- * new window revealed out of the tapped icon instead of the default
- * slide-in from the right.
+ * Starts an app through LauncherApps with Hina's own zoom-and-fade transition.
+ * Some phone makers ignore icon-reveal transitions for third-party launchers
+ * and fall back to a slide from the right, so a custom animation is requested.
  */
 fun launchApp(context: Context, app: AppInfo) {
     val component = ComponentName(app.packageName, app.className)
-    val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
-        .firstOrNull { it is Activity } as? Activity
     val origin = LaunchOrigin.recent()
     var bounds: Rect? = null
-    var options: Bundle? = null
-    if (activity != null && origin != null) {
+    if (origin != null) {
         val half = (28 * context.resources.displayMetrics.density).toInt()
         val left = (origin.x - half).toInt()
         val top = (origin.y - half).toInt()
         bounds = Rect(left, top, left + half * 2, top + half * 2)
-        options = ActivityOptions
-            .makeClipRevealAnimation(activity.window.decorView, left, top, half * 2, half * 2)
-            .toBundle()
     }
+    val options: Bundle = ActivityOptions
+        .makeCustomAnimation(context, R.anim.hina_launch_enter, R.anim.hina_launch_exit)
+        .toBundle()
     val launched = runCatching {
         val apps = context.getSystemService(LauncherApps::class.java)
         apps.startMainActivity(component, Process.myUserHandle(), bounds, options)

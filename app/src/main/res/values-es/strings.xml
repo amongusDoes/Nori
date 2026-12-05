@@ -402,4 +402,7 @@
     <string name="wallpaper_live_desc_off">Usa el fondo de tu teléfono, incluidos los fondos animados</string>
     <string name="wallpaper_live_desc_on">Mostrando el fondo del sistema. El desenfoque es más suave en este modo. Si se queda negro, reinicia Hina.</string>
     <string name="wallpaper_live_choose">Elegir fondo animado</string>
+    <string name="wallpaper_add_video_button">Añadir fondo de vídeo</string>
+    <string name="toast_video_wallpaper_adding">Añadiendo vídeo…</string>
+    <string name="toast_video_wallpaper_failed">No se pudo añadir ese vídeo</string>
 </resources>

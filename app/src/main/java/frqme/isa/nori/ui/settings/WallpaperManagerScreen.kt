@@ -73,8 +73,7 @@ fun WallpaperManagerScreen(
     landscapeFit: WallpaperFit = WallpaperFit.FILL,
     onSeparateLandscapeChange: (Boolean) -> Unit = {},
     onLandscapeFitChange: (WallpaperFit) -> Unit = {},
-    useSystemWallpaper: Boolean = false,
-    onUseSystemWallpaperChange: (Boolean) -> Unit = {},
+    onAddVideoWallpaper: () -> Unit = {},
     onBack: () -> Unit,
     onSelect: (String, Offset) -> Unit,
     onToggleHidden: (String) -> Unit,
@@ -232,10 +231,12 @@ fun WallpaperManagerScreen(
             }
 
             item {
-                LiveWallpaperCard(
-                    enabled = useSystemWallpaper,
+                FitChip(
+                    label = stringResource(R.string.wallpaper_add_video_button),
+                    selected = false,
                     accent = accent,
-                    onToggle = onUseSystemWallpaperChange,
+                    onClick = onAddVideoWallpaper,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -541,65 +542,3 @@ private fun FitChip(
     }
 }
 
-@Composable
-private fun LiveWallpaperCard(
-    enabled: Boolean,
-    accent: Color,
-    onToggle: (Boolean) -> Unit,
-) {
-    val context = LocalContext.current
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.08f))
-            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.wallpaper_live_title),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = stringResource(
-                        if (enabled) R.string.wallpaper_live_desc_on else R.string.wallpaper_live_desc_off,
-                    ),
-                    color = Color.White.copy(alpha = 0.48f),
-                    fontSize = 12.sp,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = accent.copy(alpha = 0.7f),
-                ),
-            )
-        }
-        FitChip(
-            label = stringResource(R.string.wallpaper_live_choose),
-            selected = false,
-            accent = accent,
-            onClick = {
-                val chooser = Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(chooser) }.onFailure {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_SET_WALLPAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}

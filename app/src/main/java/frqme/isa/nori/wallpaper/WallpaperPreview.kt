@@ -1,5 +1,11 @@
 package frqme.isa.nori.wallpaper
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,7 +52,7 @@ fun WallpaperPreview(
             modifier.background(Brush.linearGradient(source.argbColors.map { Color(it) })),
         )
 
-        is WallpaperSource.VideoUri -> Fallback(modifier)
+        is WallpaperSource.VideoUri -> VideoPreview(source.uri, modifier)
     }
 }
 
@@ -82,4 +88,36 @@ private fun Fallback(modifier: Modifier) {
             Brush.linearGradient(listOf(Color(0xFF0F172A), Color(0xFF334155))),
         ),
     )
+}
+
+/** First frame of a video wallpaper, so cards do not need a player each. */
+@Composable
+private fun VideoPreview(uri: android.net.Uri, modifier: Modifier) {
+    val context = LocalContext.current
+    val frame by produceState<ImageBitmap?>(null, uri) {
+        value = withContext(Dispatchers.IO) {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, uri)
+                retriever
+                    .getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 360, 640)
+                    ?.asImageBitmap()
+            } catch (e: Exception) {
+                null
+            } finally {
+                retriever.release()
+            }
+        }
+    }
+    val bitmap = frame
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    } else {
+        Fallback(modifier)
+    }
 }

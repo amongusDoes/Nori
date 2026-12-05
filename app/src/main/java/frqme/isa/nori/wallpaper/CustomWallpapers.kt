@@ -13,13 +13,17 @@ object CustomWallpapers {
         val d = dir(context)
         if (!d.exists()) return emptyList()
         val files = d.listFiles { f ->
-            f.isFile && (f.extension.lowercase() in listOf("jpg", "jpeg", "png", "webp", "heic", "heif"))
+            f.isFile && (f.extension.lowercase() in listOf("jpg", "jpeg", "png", "webp", "heic", "heif", "mp4", "webm", "mkv", "mov", "3gp", "m4v"))
         }?.sortedBy { it.lastModified() } ?: return emptyList()
         return files.mapIndexed { index, file ->
             WallpaperPreset(
                 id = "custom_${file.name}",
                 name = "Wallpaper ${index + 1}",
-                source = WallpaperSource.ImageUri(Uri.fromFile(file)),
+                source = if (file.extension.lowercase() in listOf("mp4", "webm", "mkv", "mov", "3gp", "m4v")) {
+                    WallpaperSource.VideoUri(Uri.fromFile(file))
+                } else {
+                    WallpaperSource.ImageUri(Uri.fromFile(file))
+                },
             )
         }
     }
@@ -56,6 +60,30 @@ object CustomWallpapers {
                 id = "custom_$name",
                 name = "Wallpaper", // will be renumbered on reload
                 source = WallpaperSource.ImageUri(Uri.fromFile(outFile)),
+            )
+        }.getOrNull()
+    }
+
+    /** Copies a gallery video into private storage. Call off the main thread. */
+    fun addVideoFromUri(context: Context, uri: Uri): WallpaperPreset? {
+        return runCatching {
+            val mime = context.contentResolver.getType(uri).orEmpty()
+            val ext = when {
+                mime.contains("webm") -> "webm"
+                mime.contains("quicktime") -> "mov"
+                mime.contains("matroska") -> "mkv"
+                mime.contains("3gpp") -> "3gp"
+                else -> "mp4"
+            }
+            val name = "wp_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.$ext"
+            val outFile = File(dir(context), name)
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(outFile).use { output -> input.copyTo(output) }
+            } ?: return null
+            WallpaperPreset(
+                id = "custom_$name",
+                name = "Video",
+                source = WallpaperSource.VideoUri(Uri.fromFile(outFile)),
             )
         }.getOrNull()
     }
