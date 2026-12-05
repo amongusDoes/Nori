@@ -49,10 +49,11 @@ android {
             isMinifyEnabled = false
         }
         release {
-            // R8 breaks ML Kit subject segmentation's internal Dagger wiring,
-            // so the release build stays unminified until that is fixed upstream.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // Shrink code and resources: the unshrunk build shipped the whole Material icon
+            // pack and every unused library class. ML Kit and enum rules live in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
         }
     }
@@ -60,6 +61,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    androidResources {
+        // Libraries bring ~80 locales of strings; Hina only has these six.
+        localeFilters += listOf("en", "de", "es", "fr", "pt-rBR", "ru")
+    }
+
     buildFeatures {
         compose = true
     }
