@@ -95,6 +95,8 @@ dependencies {
     implementation(libs.haze)
     // On-device subject segmentation for locally generated depth wallpapers.
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+
+    testImplementation("junit:junit:4.13.2")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)

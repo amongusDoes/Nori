@@ -24,7 +24,17 @@ data class DepthSegmentResult(
 object DepthSegmenter {
     private const val MAX_INPUT_DIMENSION = 1280
 
-    suspend fun segment(context: Context, uri: Uri): DepthSegmentResult = withContext(Dispatchers.IO) {
+    /** Refined cutout (see [frqme.isa.nori.wallpaper.depth.DepthPipeline]); the plain ML Kit cutout is the fallback. */
+    suspend fun segment(context: Context, uri: Uri): DepthSegmentResult =
+        try {
+            frqme.isa.nori.wallpaper.depth.DepthPipeline.cutout(context, uri)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            legacySegment(context, uri)
+        }
+
+    private suspend fun legacySegment(context: Context, uri: Uri): DepthSegmentResult = withContext(Dispatchers.IO) {
         val bitmap = decodeScaled(context, uri)
             ?: throw IllegalStateException("Could not read that wallpaper")
 
