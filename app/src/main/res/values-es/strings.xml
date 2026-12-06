@@ -407,8 +407,8 @@
     <string name="toast_video_wallpaper_failed">No se pudo añadir ese vídeo</string>
     <string name="settings_quick_access">Menú rápido</string>
     <string name="settings_quick_access_off">La pulsación larga abre la cinta de fondos</string>
-    <string name="settings_quick_access_long_press">La pulsación larga abre el menú y las letras de apps</string>
-    <string name="settings_quick_access_button">Un botón abajo abre el menú y las letras de apps</string>
+    <string name="settings_quick_access_long_press">La pulsación larga abre el menú. La tira de letras queda en el inicio</string>
+    <string name="settings_quick_access_button">Un botón abre el menú y la pulsación larga está desactivada. La tira de letras queda en el inicio</string>
     <string name="quick_menu_settings">Ajustes</string>
     <string name="quick_menu_wallpaper">Fondo</string>
     <string name="quick_menu_edit">Editar</string>

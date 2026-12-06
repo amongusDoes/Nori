@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui
 
+import frqme.isa.nori.ui.home.HomeAlphabetSearch
 import frqme.isa.nori.ui.home.QuickMenuOverlay
 import frqme.isa.nori.settings.QuickAccessStyle
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -1846,7 +1847,8 @@ fun NoriLauncherRoot(
                                                 drawerController.phase == DrawerPhase.CLOSING
                                         if (!moved && !longPressFired &&
                                             controller.phase == BeltPhase.CLOSED &&
-                                            drawerReadyForBelt
+                                            drawerReadyForBelt &&
+                                            quickStyle.value != QuickAccessStyle.BUTTON
                                         ) {
                                             longPressFired = true
                                             if (quickStyle.value == QuickAccessStyle.LONG_PRESS && !settingsOpen && !wallpaperManagerOpen &&
@@ -2584,15 +2586,23 @@ fun NoriLauncherRoot(
         val quickApps = remember(apps, quickHiddenApps) {
             apps.filter { it.packageName !in quickHiddenApps }
         }
+        var alphabetActive by remember { mutableStateOf(false) }
+        // The letter search sits on the home screen whenever the quick menu is on.
+        if (settings.quickAccessStyle != QuickAccessStyle.OFF && quickHomeIdle) {
+            HomeAlphabetSearch(
+                apps = quickApps,
+                iconPack = settings.iconPack,
+                packPackage = settings.iconPackPackage,
+                accent = accent,
+                onLaunch = { frqme.isa.nori.drawer.launchApp(context, it) },
+                onActiveChange = { alphabetActive = it },
+            )
+        }
         QuickMenuOverlay(
             open = quickMenuOpen && quickHomeIdle,
-            showButton = settings.quickAccessStyle == QuickAccessStyle.BUTTON && quickHomeIdle,
-            apps = quickApps,
-            iconPack = settings.iconPack,
-            packPackage = settings.iconPackPackage,
+            showButton = settings.quickAccessStyle == QuickAccessStyle.BUTTON && quickHomeIdle && !alphabetActive,
             accent = accent,
             onOpenChange = { quickMenuOpen = it },
-            onLaunch = { frqme.isa.nori.drawer.launchApp(context, it) },
             onSettings = {
                 quickMenuOpen = false
                 openSettings()

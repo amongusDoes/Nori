@@ -407,8 +407,8 @@
     <string name="toast_video_wallpaper_failed">Impossible d\'ajouter cette vidéo</string>
     <string name="settings_quick_access">Menu rapide</string>
     <string name="settings_quick_access_off">Un appui long ouvre la bande des fonds</string>
-    <string name="settings_quick_access_long_press">Un appui long ouvre le menu et les lettres des apps</string>
-    <string name="settings_quick_access_button">Un bouton en bas ouvre le menu et les lettres des apps</string>
+    <string name="settings_quick_access_long_press">Un appui long ouvre le menu. La barre de lettres reste sur l\'accueil</string>
+    <string name="settings_quick_access_button">Un bouton ouvre le menu, l\'appui long est désactivé. La barre de lettres reste sur l\'accueil</string>
     <string name="quick_menu_settings">Réglages</string>
     <string name="quick_menu_wallpaper">Fond d\'écran</string>
     <string name="quick_menu_edit">Modifier</string>
