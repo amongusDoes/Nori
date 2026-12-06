@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui.settings
 
+import frqme.isa.nori.settings.TurnSensitivity
 import frqme.isa.nori.settings.QuickAccessStyle
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -98,6 +99,8 @@ fun SettingsScreen(
     onWallpaperSwitcherStyleChange: (WallpaperSwitcherStyle) -> Unit,
     onDrawerStyleChange: (DrawerStyle) -> Unit,
     onQuickAccessStyleChange: (QuickAccessStyle) -> Unit = {},
+    onSmoothRotationChange: (Boolean) -> Unit = {},
+    onTurnSensitivityChange: (TurnSensitivity) -> Unit = {},
     onAutoOpenKeyboardToggle: () -> Unit,
     onHomeIconsToggle: () -> Unit,
     onAddHomePage: () -> Unit,
@@ -350,6 +353,46 @@ fun SettingsScreen(
                                     compact = true,
                                     onClick = { onQuickAccessStyleChange(style) },
                                 )
+                            }
+                        }
+                    }
+                    SettingsDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Tune,
+                        title = stringResource(R.string.settings_smooth_rotation),
+                        subtitle = if (settings.smoothRotation) {
+                            stringResource(R.string.settings_smooth_rotation_on)
+                        } else {
+                            stringResource(R.string.settings_smooth_rotation_off)
+                        },
+                        checked = settings.smoothRotation,
+                        accent = accent,
+                        onToggle = { onSmoothRotationChange(!settings.smoothRotation) },
+                    )
+                    if (settings.smoothRotation) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SettingsIcon(Icons.Rounded.Tune)
+                            Spacer(Modifier.width(14.dp))
+                            Text(
+                                text = stringResource(R.string.settings_turn_sensitivity),
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 15.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TurnSensitivity.entries.forEach { level ->
+                                    GlassChip(
+                                        label = level.label,
+                                        active = settings.turnSensitivity == level,
+                                        compact = true,
+                                        onClick = { onTurnSensitivityChange(level) },
+                                    )
+                                }
                             }
                         }
                     }

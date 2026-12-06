@@ -413,4 +413,8 @@
     <string name="quick_menu_wallpaper">Fond d\'écran</string>
     <string name="quick_menu_edit">Modifier</string>
     <string name="quick_menu_search">Rechercher</string>
+    <string name="settings_smooth_rotation">Rotation fluide</string>
+    <string name="settings_smooth_rotation_on">Le fond suit le téléphone quand on le tourne</string>
+    <string name="settings_smooth_rotation_off">L\'écran tourne comme d\'habitude</string>
+    <string name="settings_turn_sensitivity">Sensibilité de rotation</string>
 </resources>

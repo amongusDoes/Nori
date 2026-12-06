@@ -1,5 +1,6 @@
 package frqme.isa.nori.ui
 
+import frqme.isa.nori.wallpaper.turn.SmoothRotation
 import frqme.isa.nori.ui.home.HomeAlphabetSearch
 import frqme.isa.nori.ui.home.QuickMenuOverlay
 import frqme.isa.nori.settings.QuickAccessStyle
@@ -2622,6 +2623,17 @@ fun NoriLauncherRoot(
             },
         )
 
+        // Smooth rotation: a level wallpaper follows the phone while it is turned by hand.
+        if (settings.smoothRotation) {
+            SmoothRotation(
+                engageDegrees = settings.turnSensitivity.degrees,
+                canTurn = quickHomeIdle && !quickMenuOpen && !alphabetActive,
+                portrait = presets.firstOrNull { it.id == settings.activeWallpaperId },
+                landscape = presets.firstOrNull { it.id == (settings.landscapeWallpaperId ?: settings.activeWallpaperId) },
+                landscapeFit = settings.landscapeWallpaperFit,
+            )
+        }
+
         // Same rule for the drawer: once the controller says CLOSED the sheet
         // is removed, so it cannot keep eating swipes or long-presses.
         if (drawerController.phase != DrawerPhase.CLOSED) {
@@ -2973,6 +2985,12 @@ fun NoriLauncherRoot(
                 },
                 onQuickAccessStyleChange = { style ->
                     settingsStore.save(settingsStore.saved.copy(quickAccessStyle = style))
+                },
+                onSmoothRotationChange = { enabled ->
+                    settingsStore.save(settingsStore.saved.copy(smoothRotation = enabled))
+                },
+                onTurnSensitivityChange = { level ->
+                    settingsStore.save(settingsStore.saved.copy(turnSensitivity = level))
                 },
                 onAutoOpenKeyboardToggle = {
                     settingsStore.save(

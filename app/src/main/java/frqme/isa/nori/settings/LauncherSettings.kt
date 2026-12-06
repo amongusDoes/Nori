@@ -28,6 +28,16 @@ enum class QuickAccessStyle(
     BUTTON("Button"),
 }
 
+/** How far the phone must lean before the wallpaper starts following a turn. */
+enum class TurnSensitivity(
+    val label: String,
+    val degrees: Float,
+) {
+    LOW("Low", 58f),
+    NORMAL("Normal", 50f),
+    HIGH("High", 42f),
+}
+
 /** How the all-apps drawer presents itself. */
 enum class DrawerStyle(
     val label: String,
@@ -75,6 +85,8 @@ data class LauncherSettings(
     val swipeDownNotifications: Boolean = true,
     val drawerStyle: DrawerStyle = DrawerStyle.GRID,
     val quickAccessStyle: QuickAccessStyle = QuickAccessStyle.OFF,
+    val smoothRotation: Boolean = false,
+    val turnSensitivity: TurnSensitivity = TurnSensitivity.NORMAL,
     /** Long-press wallpaper selector layout. */
     val wallpaperSwitcherStyle: WallpaperSwitcherStyle = WallpaperSwitcherStyle.HEX_S_CURVE,
     val autoOpenKeyboard: Boolean = true,
@@ -112,6 +124,10 @@ class LauncherSettingsStore(context: Context) {
         val quickAccessStyle = runCatching {
             QuickAccessStyle.valueOf(prefs.getString("quickAccessStyle", QuickAccessStyle.OFF.name)!!)
         }.getOrDefault(QuickAccessStyle.OFF)
+        val smoothRotation = prefs.getBoolean("smoothRotation", false)
+        val turnSensitivity = runCatching {
+            TurnSensitivity.valueOf(prefs.getString("turnSensitivity", TurnSensitivity.NORMAL.name)!!)
+        }.getOrDefault(TurnSensitivity.NORMAL)
         val wallpaperSwitcherStyle = runCatching {
             WallpaperSwitcherStyle.valueOf(
                 prefs.getString("wallpaperSwitcherStyle", WallpaperSwitcherStyle.HEX_S_CURVE.name)!!,
@@ -140,6 +156,8 @@ class LauncherSettingsStore(context: Context) {
             swipeDownNotifications = prefs.getBoolean("swipeDownNotifications", true),
             drawerStyle = drawerStyle,
             quickAccessStyle = quickAccessStyle,
+            smoothRotation = smoothRotation,
+            turnSensitivity = turnSensitivity,
             wallpaperSwitcherStyle = wallpaperSwitcherStyle,
             autoOpenKeyboard = prefs.getBoolean("autoOpenKeyboard", true),
             hiddenAppPackages = prefs.getString("hiddenAppPackages", null)
@@ -174,6 +192,8 @@ class LauncherSettingsStore(context: Context) {
             .putBoolean("swipeDownNotifications", settings.swipeDownNotifications)
             .putString("drawerStyle", settings.drawerStyle.name)
             .putString("quickAccessStyle", settings.quickAccessStyle.name)
+            .putBoolean("smoothRotation", settings.smoothRotation)
+            .putString("turnSensitivity", settings.turnSensitivity.name)
             .putString("wallpaperSwitcherStyle", settings.wallpaperSwitcherStyle.name)
             .putBoolean("autoOpenKeyboard", settings.autoOpenKeyboard)
             .putString("hiddenAppPackages", settings.hiddenAppPackages.joinToString(","))

@@ -368,4 +368,8 @@
     <string name="quick_menu_wallpaper">Wallpaper</string>
     <string name="quick_menu_edit">Edit</string>
     <string name="quick_menu_search">Search</string>
+    <string name="settings_smooth_rotation">Smooth rotation</string>
+    <string name="settings_smooth_rotation_on">The wallpaper follows the phone as it turns</string>
+    <string name="settings_smooth_rotation_off">The screen turns the usual way</string>
+    <string name="settings_turn_sensitivity">Turn sensitivity</string>
 </resources>

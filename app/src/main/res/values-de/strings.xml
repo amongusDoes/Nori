@@ -413,4 +413,8 @@
     <string name="quick_menu_wallpaper">Hintergrund</string>
     <string name="quick_menu_edit">Bearbeiten</string>
     <string name="quick_menu_search">Suche</string>
+    <string name="settings_smooth_rotation">Weiches Drehen</string>
+    <string name="settings_smooth_rotation_on">Der Hintergrund folgt dem Handy beim Drehen</string>
+    <string name="settings_smooth_rotation_off">Der Bildschirm dreht sich wie gewohnt</string>
+    <string name="settings_turn_sensitivity">Dreh-Empfindlichkeit</string>
 </resources>

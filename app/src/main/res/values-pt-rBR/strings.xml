@@ -413,4 +413,8 @@
     <string name="quick_menu_wallpaper">Plano de fundo</string>
     <string name="quick_menu_edit">Editar</string>
     <string name="quick_menu_search">Buscar</string>
+    <string name="settings_smooth_rotation">Giro suave</string>
+    <string name="settings_smooth_rotation_on">O plano de fundo acompanha o celular ao girar</string>
+    <string name="settings_smooth_rotation_off">A tela gira como sempre</string>
+    <string name="settings_turn_sensitivity">Sensibilidade do giro</string>
 </resources>
