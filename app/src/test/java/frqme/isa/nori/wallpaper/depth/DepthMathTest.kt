@@ -74,15 +74,22 @@ class DepthMathTest {
     }
 
     @Test
-    fun guidedFilterMovesASoftEdgeOntoTheGuidesEdge() {
+    fun guidedFilterRemovesNoiseInFlatAreasAndKeepsTheEdgeWhereTheGuideHasIt() {
         val w = 40
-        val h = 10
+        val h = 12
         val guide = grid(w, h) { x, _ -> if (x < 20) 0.1f else 0.9f }
-        val ideal = grid(w, h) { x, _ -> if (x < 20) 0f else 1f }
-        val soft = grid(w, h) { x, _ -> ((x - 16) / 8f).coerceIn(0f, 1f) }
-        val refined = GuidedFilter.refine(soft, guide, w, h, radius = 3, eps = 1e-3f, scale = 1)
-        fun error(a: FloatArray) = a.indices.sumOf { abs(a[it] - ideal[it]).toDouble() }
-        assertTrue(error(refined) < error(soft))
+        val ideal = grid(w, h) { x, _ -> if (x < 20) 0.2f else 0.8f }
+        // The same two levels with a checkerboard of +-0.15 on top (no clamping involved).
+        val noisy = grid(w, h) { x, y -> ideal[y * w + x] + if ((x + y) % 2 == 0) 0.15f else -0.15f }
+        val refined = GuidedFilter.refine(noisy, guide, w, h, radius = 3, eps = 1e-3f, scale = 1)
+        fun error(a: FloatArray) = a.indices.sumOf { abs(a[it] - ideal[it]).toDouble() } / a.size
+        assertTrue("noise should shrink a lot", error(refined) < error(noisy) * 0.3)
+        // Far from the edge the levels are kept, and the step is still between x=19 and x=20.
+        val row = 6 * w
+        assertEquals(0.2f, refined[row + 5], 0.03f)
+        assertEquals(0.8f, refined[row + 35], 0.03f)
+        assertTrue(refined[row + 19] < 0.5f)
+        assertTrue(refined[row + 20] > 0.5f)
     }
 
     @Test
