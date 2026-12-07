@@ -1,5 +1,9 @@
 package frqme.isa.nori.ui.settings
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import frqme.isa.nori.settings.OutlineSubject
+import frqme.isa.nori.settings.OutlineReveal
 import frqme.isa.nori.settings.TurnSensitivity
 import frqme.isa.nori.settings.QuickAccessStyle
 import androidx.compose.animation.core.Spring
@@ -101,6 +105,9 @@ fun SettingsScreen(
     onQuickAccessStyleChange: (QuickAccessStyle) -> Unit = {},
     onSmoothRotationChange: (Boolean) -> Unit = {},
     onTurnSensitivityChange: (TurnSensitivity) -> Unit = {},
+    onOutlineTransitionChange: (Boolean) -> Unit = {},
+    onOutlineSubjectChange: (OutlineSubject) -> Unit = {},
+    onOutlineRevealChange: (OutlineReveal) -> Unit = {},
     onAutoOpenKeyboardToggle: () -> Unit,
     onHomeIconsToggle: () -> Unit,
     onAddHomePage: () -> Unit,
@@ -391,6 +398,64 @@ fun SettingsScreen(
                                         active = settings.turnSensitivity == level,
                                         compact = true,
                                         onClick = { onTurnSensitivityChange(level) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    SettingsDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Tune,
+                        title = stringResource(R.string.settings_outline_transition),
+                        subtitle = if (settings.outlineTransition) {
+                            stringResource(R.string.settings_outline_transition_on)
+                        } else {
+                            stringResource(R.string.settings_outline_transition_off)
+                        },
+                        checked = settings.outlineTransition,
+                        accent = accent,
+                        onToggle = { onOutlineTransitionChange(!settings.outlineTransition) },
+                    )
+                    if (settings.outlineTransition) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_outline_subject),
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 13.sp,
+                            )
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                OutlineSubject.entries.forEach { choice ->
+                                    GlassChip(
+                                        label = choice.label,
+                                        active = settings.outlineSubject == choice,
+                                        compact = true,
+                                        onClick = { onOutlineSubjectChange(choice) },
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.settings_outline_background),
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 13.sp,
+                            )
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                OutlineReveal.entries.forEach { choice ->
+                                    GlassChip(
+                                        label = choice.label,
+                                        active = settings.outlineReveal == choice,
+                                        compact = true,
+                                        onClick = { onOutlineRevealChange(choice) },
                                     )
                                 }
                             }

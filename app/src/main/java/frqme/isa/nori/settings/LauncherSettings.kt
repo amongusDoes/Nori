@@ -38,6 +38,29 @@ enum class TurnSensitivity(
     HIGH("High", 42f),
 }
 
+/** How the new wallpaper's subject arrives in the outline transition. */
+enum class OutlineSubject(
+    val label: String,
+) {
+    RANDOM("Random"),
+    PEN("Pen"),
+    CUTOUT("Cut-out"),
+    INK("Ink"),
+    SILHOUETTE("Silhouette"),
+}
+
+/** How the rest of the new wallpaper follows its subject. */
+enum class OutlineReveal(
+    val label: String,
+) {
+    RANDOM("Random"),
+    OUTWARD("Outward"),
+    CLOCK("Clock hand"),
+    IRIS("Iris"),
+    SWEEP("Sweep"),
+    DISSOLVE("Dissolve"),
+}
+
 /** How the all-apps drawer presents itself. */
 enum class DrawerStyle(
     val label: String,
@@ -87,6 +110,9 @@ data class LauncherSettings(
     val quickAccessStyle: QuickAccessStyle = QuickAccessStyle.OFF,
     val smoothRotation: Boolean = false,
     val turnSensitivity: TurnSensitivity = TurnSensitivity.NORMAL,
+    val outlineTransition: Boolean = false,
+    val outlineSubject: OutlineSubject = OutlineSubject.RANDOM,
+    val outlineReveal: OutlineReveal = OutlineReveal.RANDOM,
     /** Long-press wallpaper selector layout. */
     val wallpaperSwitcherStyle: WallpaperSwitcherStyle = WallpaperSwitcherStyle.HEX_S_CURVE,
     val autoOpenKeyboard: Boolean = true,
@@ -128,6 +154,13 @@ class LauncherSettingsStore(context: Context) {
         val turnSensitivity = runCatching {
             TurnSensitivity.valueOf(prefs.getString("turnSensitivity", TurnSensitivity.NORMAL.name)!!)
         }.getOrDefault(TurnSensitivity.NORMAL)
+        val outlineTransition = prefs.getBoolean("outlineTransition", false)
+        val outlineSubject = runCatching {
+            OutlineSubject.valueOf(prefs.getString("outlineSubject", OutlineSubject.RANDOM.name)!!)
+        }.getOrDefault(OutlineSubject.RANDOM)
+        val outlineReveal = runCatching {
+            OutlineReveal.valueOf(prefs.getString("outlineReveal", OutlineReveal.RANDOM.name)!!)
+        }.getOrDefault(OutlineReveal.RANDOM)
         val wallpaperSwitcherStyle = runCatching {
             WallpaperSwitcherStyle.valueOf(
                 prefs.getString("wallpaperSwitcherStyle", WallpaperSwitcherStyle.HEX_S_CURVE.name)!!,
@@ -158,6 +191,9 @@ class LauncherSettingsStore(context: Context) {
             quickAccessStyle = quickAccessStyle,
             smoothRotation = smoothRotation,
             turnSensitivity = turnSensitivity,
+            outlineTransition = outlineTransition,
+            outlineSubject = outlineSubject,
+            outlineReveal = outlineReveal,
             wallpaperSwitcherStyle = wallpaperSwitcherStyle,
             autoOpenKeyboard = prefs.getBoolean("autoOpenKeyboard", true),
             hiddenAppPackages = prefs.getString("hiddenAppPackages", null)
@@ -194,6 +230,9 @@ class LauncherSettingsStore(context: Context) {
             .putString("quickAccessStyle", settings.quickAccessStyle.name)
             .putBoolean("smoothRotation", settings.smoothRotation)
             .putString("turnSensitivity", settings.turnSensitivity.name)
+            .putBoolean("outlineTransition", settings.outlineTransition)
+            .putString("outlineSubject", settings.outlineSubject.name)
+            .putString("outlineReveal", settings.outlineReveal.name)
             .putString("wallpaperSwitcherStyle", settings.wallpaperSwitcherStyle.name)
             .putBoolean("autoOpenKeyboard", settings.autoOpenKeyboard)
             .putString("hiddenAppPackages", settings.hiddenAppPackages.joinToString(","))

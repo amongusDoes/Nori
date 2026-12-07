@@ -417,4 +417,9 @@
     <string name="settings_smooth_rotation_on">Der Hintergrund folgt dem Handy beim Drehen</string>
     <string name="settings_smooth_rotation_off">Der Bildschirm dreht sich wie gewohnt</string>
     <string name="settings_turn_sensitivity">Dreh-Empfindlichkeit</string>
+    <string name="settings_outline_transition">Umriss-Übergang</string>
+    <string name="settings_outline_transition_on">Das Motiv eines neuen Hintergrunds wird zuerst als Umriss gezeichnet, dann folgt der Rest</string>
+    <string name="settings_outline_transition_off">Hintergründe wechseln mit dem üblichen Übergang</string>
+    <string name="settings_outline_subject">Das Motiv</string>
+    <string name="settings_outline_background">Der Hintergrund</string>
 </resources>

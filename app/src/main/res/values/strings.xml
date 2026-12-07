@@ -372,4 +372,9 @@
     <string name="settings_smooth_rotation_on">The wallpaper follows the phone as it turns</string>
     <string name="settings_smooth_rotation_off">The screen turns the usual way</string>
     <string name="settings_turn_sensitivity">Turn sensitivity</string>
+    <string name="settings_outline_transition">Outline transition</string>
+    <string name="settings_outline_transition_on">A new wallpaper\'s subject is drawn as an outline first, then the rest follows</string>
+    <string name="settings_outline_transition_off">Wallpapers change with the usual reveal</string>
+    <string name="settings_outline_subject">The subject</string>
+    <string name="settings_outline_background">The background</string>
 </resources>

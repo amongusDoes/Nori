@@ -417,4 +417,9 @@
     <string name="settings_smooth_rotation_on">O plano de fundo acompanha o celular ao girar</string>
     <string name="settings_smooth_rotation_off">A tela gira como sempre</string>
     <string name="settings_turn_sensitivity">Sensibilidade do giro</string>
+    <string name="settings_outline_transition">Transição por contorno</string>
+    <string name="settings_outline_transition_on">O assunto do novo plano de fundo é desenhado primeiro como contorno e depois o resto aparece</string>
+    <string name="settings_outline_transition_off">Os planos de fundo mudam com a transição de sempre</string>
+    <string name="settings_outline_subject">O assunto</string>
+    <string name="settings_outline_background">O plano de fundo</string>
 </resources>

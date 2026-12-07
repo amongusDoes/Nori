@@ -417,4 +417,9 @@
     <string name="settings_smooth_rotation_on">Le fond suit le téléphone quand on le tourne</string>
     <string name="settings_smooth_rotation_off">L\'écran tourne comme d\'habitude</string>
     <string name="settings_turn_sensitivity">Sensibilité de rotation</string>
+    <string name="settings_outline_transition">Transition par contour</string>
+    <string name="settings_outline_transition_on">Le sujet du nouveau fond est d\'abord tracé en contour, puis le reste suit</string>
+    <string name="settings_outline_transition_off">Les fonds changent avec la transition habituelle</string>
+    <string name="settings_outline_subject">Le sujet</string>
+    <string name="settings_outline_background">L\'arrière-plan</string>
 </resources>

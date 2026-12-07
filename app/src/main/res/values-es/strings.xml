@@ -417,4 +417,9 @@
     <string name="settings_smooth_rotation_on">El fondo sigue al teléfono al girarlo</string>
     <string name="settings_smooth_rotation_off">La pantalla gira como siempre</string>
     <string name="settings_turn_sensitivity">Sensibilidad del giro</string>
+    <string name="settings_outline_transition">Transición con contorno</string>
+    <string name="settings_outline_transition_on">El sujeto del nuevo fondo se dibuja primero como contorno y después aparece el resto</string>
+    <string name="settings_outline_transition_off">Los fondos cambian con la transición habitual</string>
+    <string name="settings_outline_subject">El sujeto</string>
+    <string name="settings_outline_background">El fondo</string>
 </resources>

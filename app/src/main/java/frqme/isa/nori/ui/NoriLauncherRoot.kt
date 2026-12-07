@@ -1,5 +1,7 @@
 package frqme.isa.nori.ui
 
+import frqme.isa.nori.wallpaper.outline.OutlineWallpaperChange
+import androidx.compose.ui.zIndex
 import frqme.isa.nori.wallpaper.turn.SmoothRotation
 import frqme.isa.nori.ui.home.HomeAlphabetSearch
 import frqme.isa.nori.ui.home.QuickMenuOverlay
@@ -2634,6 +2636,19 @@ fun NoriLauncherRoot(
             )
         }
 
+        // Outline transition: a changed wallpaper's subject is drawn as an outline first.
+        // It runs above everything, so the old home content steps aside while it plays.
+        OutlineWallpaperChange(
+            enabled = settings.outlineTransition,
+            subject = settings.outlineSubject,
+            revealStyle = settings.outlineReveal,
+            preset = presets.firstOrNull { it.id == orientationWallpaperId },
+            fillMode = !isLandscape || settings.landscapeWallpaperFit == WallpaperFit.FILL,
+            ink = accent,
+            presets = presets,
+            modifier = Modifier.zIndex(100f),
+        )
+
         // Same rule for the drawer: once the controller says CLOSED the sheet
         // is removed, so it cannot keep eating swipes or long-presses.
         if (drawerController.phase != DrawerPhase.CLOSED) {
@@ -2991,6 +3006,15 @@ fun NoriLauncherRoot(
                 },
                 onTurnSensitivityChange = { level ->
                     settingsStore.save(settingsStore.saved.copy(turnSensitivity = level))
+                },
+                onOutlineTransitionChange = { enabled ->
+                    settingsStore.save(settingsStore.saved.copy(outlineTransition = enabled))
+                },
+                onOutlineSubjectChange = { choice ->
+                    settingsStore.save(settingsStore.saved.copy(outlineSubject = choice))
+                },
+                onOutlineRevealChange = { choice ->
+                    settingsStore.save(settingsStore.saved.copy(outlineReveal = choice))
                 },
                 onAutoOpenKeyboardToggle = {
                     settingsStore.save(

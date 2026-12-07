@@ -417,4 +417,9 @@
     <string name="settings_smooth_rotation_on">Обои следуют за телефоном при повороте</string>
     <string name="settings_smooth_rotation_off">Экран поворачивается как обычно</string>
     <string name="settings_turn_sensitivity">Чувствительность поворота</string>
+    <string name="settings_outline_transition">Переход по контуру</string>
+    <string name="settings_outline_transition_on">Сначала рисуется контур объекта на новых обоях, потом остальное изображение</string>
+    <string name="settings_outline_transition_off">Обои меняются обычным образом</string>
+    <string name="settings_outline_subject">Объект</string>
+    <string name="settings_outline_background">Фон</string>
 </resources>

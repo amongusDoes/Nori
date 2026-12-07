@@ -34,7 +34,8 @@ internal object TurnPictureLoader {
         return TurnPictures(p.asImageBitmap(), l.asImageBitmap())
     }
 
-    private fun render(context: Context, source: WallpaperSource, w: Int, h: Int): Bitmap? = when (source) {
+    /** The wallpaper fitted to [w] x [h] the way Fill mode shows it. Run off the main thread. */
+    internal fun render(context: Context, source: WallpaperSource, w: Int, h: Int): Bitmap? = when (source) {
         is WallpaperSource.Solid -> Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.eraseColor(source.argb) }
         is WallpaperSource.Gradient -> gradient(source.argbColors, w, h)
         is WallpaperSource.ImageUri -> decode(context, source.uri)?.let { cover(it, w, h) }
