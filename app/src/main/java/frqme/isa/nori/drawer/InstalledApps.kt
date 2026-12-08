@@ -1,5 +1,6 @@
 package frqme.isa.nori.drawer
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -19,14 +20,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.ColorUtils
 import frqme.isa.nori.iconpack.IconPackLoader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
- * Loads launcher activities and rasterizes their icons off the main thread.
- * Called from the root so the work is finished before the user first drags
- * the drawer open. "Themed" icons are built from the app's own monochrome
- * layer, so apps without one simply keep their normal icon.
+ * Loads launcher activities and rasterizes their icons off the main thread, several apps at a time.
+ * Only what the current look needs is built: themed icons only for the Themed style, pack icons only
+ * when a pack is chosen. (The adaptive layers used to be built for every app and nothing read them.)
  */
 @Composable
 fun rememberInstalledApps(
@@ -34,70 +37,67 @@ fun rememberInstalledApps(
     themedColor: Int = Color.WHITE,
     iconCornerRadiusPx: Float = 0f,
     iconPackPackage: String? = null,
+    themed: Boolean = true,
 ): List<AppInfo> {
     val context = LocalContext.current
     val px = iconPx.coerceAtLeast(1)
-    // Keep the previous list on screen while a reload runs: produceState
-    // resets to its initial empty value on every key change, which would
-    // briefly blank the dock and drawer when the wallpaper changes.
+    // Keep the previous list on screen while a reload runs.
     val apps = remember { mutableStateOf(emptyList<AppInfo>()) }
-    LaunchedEffect(context, px, themedColor, iconCornerRadiusPx, iconPackPackage) {
-        apps.value = withContext(Dispatchers.IO) {
-            val loader = iconPackPackage?.let { runCatching { IconPackLoader(context, it) }.getOrNull() }
-            val pm = context.packageManager
-            val launcher = Intent(Intent.ACTION_MAIN, null)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
-
-            pm.queryIntentActivities(launcher, 0)
-                .groupBy { it.activityInfo.packageName }
-                .values
-                .mapNotNull { it.firstOrNull() }
-                .mapNotNull { resolveInfo ->
-                    runCatching {
-                        val label = resolveInfo.loadLabel(pm).toString()
-                        val drawable = resolveInfo.loadIcon(pm)
-                        val packageName = resolveInfo.activityInfo.packageName
-                        val className = resolveInfo.activityInfo.name
-                        val drawableName = loader?.drawableNameFor(packageName, className)
-                        val isAdaptive = drawable is AdaptiveIconDrawable
-                        val adaptiveBg = if (drawable is AdaptiveIconDrawable) {
-                            drawable.background?.let { bg ->
-                                val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-                                bg.bounds = Rect(0, 0, px, px)
-                                bg.draw(Canvas(bmp))
-                                bmp.asImageBitmap()
-                            }
-                        } else null
-                        val adaptiveFg = if (drawable is AdaptiveIconDrawable) {
-                            drawable.foreground?.let { fg ->
-                                val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-                                fg.bounds = Rect(0, 0, px, px)
-                                fg.draw(Canvas(bmp))
-                                bmp.asImageBitmap()
-                            }
-                        } else null
-                        label to AppInfo(
-                            label = label,
-                            packageName = packageName,
-                            className = className,
-                            icon = rasterize(drawable, px),
-                            themedIcon = themedIcon(drawable, px, themedColor, iconCornerRadiusPx),
-                            packIcon = drawableName?.let { loader.icon(it, px) },
-                            isAdaptive = isAdaptive,
-                            adaptiveBackground = adaptiveBg,
-                            adaptiveForeground = adaptiveFg,
-                            category = AppCategories.from(
-                                packageName,
-                                resolveInfo.activityInfo.applicationInfo,
-                            ),
-                        )
-                    }.getOrNull()
-                }
-                .sortedBy { it.first.lowercase(Locale.getDefault()) }
-                .map { it.second }
-        }
+    LaunchedEffect(context, px, themedColor, iconCornerRadiusPx, iconPackPackage, themed) {
+        apps.value = loadAll(context, px, themedColor, iconCornerRadiusPx, iconPackPackage, themed)
     }
     return apps.value
+}
+
+private suspend fun loadAll(
+    context: Context,
+    px: Int,
+    themedColor: Int,
+    iconCornerRadiusPx: Float,
+    iconPackPackage: String?,
+    themed: Boolean,
+): List<AppInfo> = withContext(Dispatchers.IO) {
+    val loader = iconPackPackage?.let { runCatching { IconPackLoader(context, it) }.getOrNull() }
+    val pm = context.packageManager
+    val launcher = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+    val resolved = pm.queryIntentActivities(launcher, 0)
+        .groupBy { it.activityInfo.packageName }
+        .values
+        .mapNotNull { it.firstOrNull() }
+
+    coroutineScope {
+        resolved.chunked(24)
+            .map { chunk ->
+                async(Dispatchers.IO) {
+                    chunk.mapNotNull { resolveInfo ->
+                        runCatching {
+                            val label = resolveInfo.loadLabel(pm).toString()
+                            val drawable = resolveInfo.loadIcon(pm)
+                            val packageName = resolveInfo.activityInfo.packageName
+                            val className = resolveInfo.activityInfo.name
+                            val drawableName = loader?.drawableNameFor(packageName, className)
+                            label to AppInfo(
+                                label = label,
+                                packageName = packageName,
+                                className = className,
+                                icon = rasterize(drawable, px),
+                                themedIcon = if (themed) themedIcon(drawable, px, themedColor, iconCornerRadiusPx) else null,
+                                packIcon = drawableName?.let { loader.icon(it, px) },
+                                isAdaptive = drawable is AdaptiveIconDrawable,
+                                category = AppCategories.from(
+                                    packageName,
+                                    resolveInfo.activityInfo.applicationInfo,
+                                ),
+                            )
+                        }.getOrNull()
+                    }
+                }
+            }
+            .awaitAll()
+            .flatten()
+            .sortedBy { it.first.lowercase(Locale.getDefault()) }
+            .map { it.second }
+    }
 }
 
 internal fun rasterize(

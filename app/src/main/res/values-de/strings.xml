@@ -422,4 +422,7 @@
     <string name="settings_outline_transition_off">Hintergründe wechseln mit dem üblichen Übergang</string>
     <string name="settings_outline_subject">Das Motiv</string>
     <string name="settings_outline_background">Der Hintergrund</string>
+    <string name="outline_preparing">Umriss-Übergang wird vorbereitet  %1$d / %2$d</string>
+    <string name="outline_waiting_model">Warte auf den Download des Tiefenmodells</string>
+    <string name="wallpaper_deck_manage">Verwalten</string>
 </resources>

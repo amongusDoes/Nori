@@ -422,4 +422,7 @@
     <string name="settings_outline_transition_off">Les fonds changent avec la transition habituelle</string>
     <string name="settings_outline_subject">Le sujet</string>
     <string name="settings_outline_background">L\'arrière-plan</string>
+    <string name="outline_preparing">Préparation de la transition par contour  %1$d / %2$d</string>
+    <string name="outline_waiting_model">En attente du téléchargement du modèle de profondeur</string>
+    <string name="wallpaper_deck_manage">Gérer</string>
 </resources>

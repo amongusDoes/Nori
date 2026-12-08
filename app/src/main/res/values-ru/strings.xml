@@ -422,4 +422,7 @@
     <string name="settings_outline_transition_off">Обои меняются обычным образом</string>
     <string name="settings_outline_subject">Объект</string>
     <string name="settings_outline_background">Фон</string>
+    <string name="outline_preparing">Подготовка перехода по контуру  %1$d / %2$d</string>
+    <string name="outline_waiting_model">Ожидание загрузки модели глубины</string>
+    <string name="wallpaper_deck_manage">Управление</string>
 </resources>

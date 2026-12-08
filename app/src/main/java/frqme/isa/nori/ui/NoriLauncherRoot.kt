@@ -1,5 +1,11 @@
 package frqme.isa.nori.ui
 
+import frqme.isa.nori.wallpaper.outline.OutlineReadiness
+import frqme.isa.nori.wallpaper.outline.OutlineMapBuilder
+import frqme.isa.nori.ui.home.WallpaperDeck
+import frqme.isa.nori.drawer.rememberEarlyApps
+import frqme.isa.nori.drawer.DockSnapshot
+import androidx.compose.ui.platform.LocalWindowInfo
 import frqme.isa.nori.wallpaper.outline.OutlineWallpaperChange
 import androidx.compose.ui.zIndex
 import frqme.isa.nori.wallpaper.turn.SmoothRotation
@@ -323,8 +329,17 @@ fun NoriLauncherRoot(
     // System-wallpaper mode was removed (it showed black); video wallpapers replace it.
     val useSystemWallpaper = false
 
+    // Whether a change to this wallpaper can play the outline transition right now.
+    val outlineWindow = LocalWindowInfo.current.containerSize
+    fun outlineReady(id: String): Boolean {
+        if (!settings.outlineTransition) return false
+        val (mw, mh) = OutlineMapBuilder.mapSize(outlineWindow.width, outlineWindow.height)
+        return OutlineReadiness.isReady(id, mw, mh)
+    }
+
     // Quick menu (long press or corner button): Settings, Wallpaper, Edit, Search + letter rail.
     var quickMenuOpen by remember { mutableStateOf(false) }
+    var wallpaperDeckOpen by remember { mutableStateOf(false) }
     val quickStyle = rememberUpdatedState(settings.quickAccessStyle)
     val quickHaptic = LocalHapticFeedback.current
     var onboardingStep by remember {
@@ -1436,11 +1451,15 @@ fun NoriLauncherRoot(
     val drawerIconPx = with(density) { 52.dp.toPx().toInt().coerceAtLeast(1) }
     val iconCornerRadiusPx = with(density) { settings.iconCornerRadius.dp.toPx() }
     val iconPacks = rememberInstalledIconPacks()
+    // Themed icons follow the wallpaper's accent; for every other look the list must not reload
+    // (and rebuild every icon) each time the wallpaper changes.
+    val themedIcons = settings.iconPack == frqme.isa.nori.settings.IconPackStyle.THEMED
     val apps = rememberInstalledApps(
         iconPx = drawerIconPx,
-        themedColor = accentTarget.toArgb(),
-        iconCornerRadiusPx = iconCornerRadiusPx,
+        themedColor = if (themedIcons) accentTarget.toArgb() else android.graphics.Color.WHITE,
+        iconCornerRadiusPx = if (themedIcons) iconCornerRadiusPx else 0f,
         iconPackPackage = settings.iconPackPackage,
+        themed = themedIcons,
     )
 
     val beltBackActive = remember { mutableStateOf(false) }
@@ -2337,6 +2356,17 @@ fun NoriLauncherRoot(
                 }
             }
 
+            // The dock never waits for the full app list: icons come from a small saved copy on the
+            // first frame, then from a quick load of just its apps.
+            val dockPackageNames = activeDockSettings.packages.filterNotNull()
+            val snapshotApps = remember { DockSnapshot.load(context) }
+            val earlyApps = rememberEarlyApps(dockPackageNames, drawerIconPx)
+            val dockApps = if (apps.isNotEmpty()) apps else earlyApps.ifEmpty { snapshotApps }
+            LaunchedEffect(apps, dockPackageNames, settings.iconPack, settings.iconPackPackage) {
+                if (apps.isNotEmpty()) {
+                    DockSnapshot.save(context, apps, dockPackageNames, settings.iconPack, settings.iconPackPackage)
+                }
+            }
             if (settings.dockVisible) {
                 Box(
                     Modifier
@@ -2346,7 +2376,7 @@ fun NoriLauncherRoot(
                         },
                 ) {
                     HomeDock(
-                        apps = apps,
+                        apps = dockApps,
                         settings = activeDockSettings,
                         preset = activePreset,
                         hazeState = hazeState,
@@ -2455,7 +2485,7 @@ fun NoriLauncherRoot(
                     val id = visiblePresets[safe].id
                     rippleColor = palette.firstOrNull()?.let { Color(it) } ?: accent
                     rippleTrigger += 1
-                    if (id != activePreset.id) {
+                    if (id != activePreset.id && !outlineReady(id)) {
                         irisPrevious = activePreset
                         irisTapCenter = origin
                         irisTargetId = id
@@ -2612,7 +2642,7 @@ fun NoriLauncherRoot(
             },
             onWallpaper = {
                 quickMenuOpen = false
-                openWallpaperManager(fromSettings = false)
+                wallpaperDeckOpen = true
             },
             onEdit = {
                 quickMenuOpen = false
@@ -2647,6 +2677,40 @@ fun NoriLauncherRoot(
             ink = accent,
             presets = presets,
             modifier = Modifier.zIndex(100f),
+        )
+
+        // Wallpaper deck: pick a card, the deck steps away, then the change plays on a clear screen.
+        LaunchedEffect(quickHomeIdle) {
+            if (!quickHomeIdle) wallpaperDeckOpen = false
+        }
+        val deckPresets = remember(presets, settings.hiddenWallpaperIds) {
+            presets.filter { it.id !in settings.hiddenWallpaperIds }
+        }
+        WallpaperDeck(
+            open = wallpaperDeckOpen && quickHomeIdle,
+            presets = deckPresets,
+            activeId = orientationWallpaperId,
+            accent = accent,
+            onPick = { id ->
+                wallpaperDeckOpen = false
+                scope.launch {
+                    delay(240)
+                    if (id != activePreset.id) {
+                        if (!outlineReady(id)) {
+                            irisPrevious = activePreset
+                            irisTapCenter = Offset(outlineWindow.width / 2f, outlineWindow.height.toFloat())
+                            irisTargetId = id
+                            irisAnimating = true
+                        }
+                        setActiveWallpaper(id)
+                    }
+                }
+            },
+            onManage = {
+                wallpaperDeckOpen = false
+                openWallpaperManager(fromSettings = false)
+            },
+            onDismiss = { wallpaperDeckOpen = false },
         )
 
         // Same rule for the drawer: once the controller says CLOSED the sheet
@@ -3185,10 +3249,19 @@ fun NoriLauncherRoot(
                 onSelect = { id, tapOffset ->
                     if (id != activePreset.id) {
                         presets.firstOrNull { it.id == id } ?: return@WallpaperManagerScreen
-                        irisPrevious = activePreset
-                        irisTapCenter = tapOffset
-                        irisTargetId = id
-                        irisAnimating = true
+                        if (outlineReady(id)) {
+                            // Step out of the manager first, so the transition plays on a clear home screen.
+                            wallpaperManagerOpen = false
+                            scope.launch {
+                                delay(320)
+                                setActiveWallpaper(id)
+                            }
+                        } else {
+                            irisPrevious = activePreset
+                            irisTapCenter = tapOffset
+                            irisTargetId = id
+                            irisAnimating = true
+                        }
                     }
                 },
                 onToggleHidden = { id ->

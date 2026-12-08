@@ -1,5 +1,6 @@
 package frqme.isa.nori.wallpaper.turn
 
+import android.view.WindowManager
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.hardware.Sensor
@@ -25,6 +26,9 @@ class TurnState {
 
     /** Where the display stands: 0 portrait, -90 or +90 landscape. */
     var restDegrees by mutableFloatStateOf(0f)
+
+    /** Which landscape the display uses (-90 or +90), for when the window is wide. */
+    var landscapeRest by mutableFloatStateOf(-90f)
 
     /** The overlay covers the home screen while the picture is off rest. */
     var visible by mutableStateOf(false)
@@ -88,8 +92,27 @@ class TurnController(
         abort()
     }
 
+    private fun displayRest(): Float = TurnMath.restDegrees(activity.display?.rotation ?: 0)
+
+    /**
+     * The window's shape changed. This is what tells a switch has really happened: the window is
+     * wide or tall exactly when the display has turned, whereas the display's own callback can
+     * arrive after the window has already been laid out.
+     */
+    fun onWindowShape(landscape: Boolean) {
+        if (phase == Phase.Waiting && landscape == (towards != 0f)) {
+            rest = towards
+            motion = TurnMath.Motion(towards, 0f)
+            state.restDegrees = rest
+            state.angle = towards
+            if (rest != 0f) state.landscapeRest = rest
+            startReveal()
+        }
+    }
+
     /** The display's rotation changed (from DisplayManager); [degrees] is where it stands now. */
     fun onDisplayChanged(degrees: Float) {
+        if (degrees != 0f && degrees != 180f) state.landscapeRest = degrees
         when {
             phase == Phase.Waiting && degrees == towards -> {
                 rest = degrees
@@ -135,6 +158,15 @@ class TurnController(
         }
         when (phase) {
             Phase.Rest -> {
+                // At rest the picture stands where the display really stands, so a stale value can
+                // never make a finished turn look like the start of another.
+                val actual = displayRest()
+                if (actual != rest) {
+                    rest = actual
+                    state.restDegrees = actual
+                    state.angle = actual
+                    if (actual != 0f && actual != 180f) state.landscapeRest = actual
+                }
                 if (allowed() && TurnMath.engages(roll, rest, engageDegrees)) begin(roll) else adjustRate(roll)
             }
             Phase.Following -> when {
@@ -155,6 +187,7 @@ class TurnController(
         motion = TurnMath.Motion(rest, 0f)
         target = TurnMath.handAngle(roll, rest, towards, engageDegrees)
         phase = Phase.Following
+        if (rest != 0f && rest != 180f) state.landscapeRest = rest
         state.restDegrees = rest
         state.angle = rest
         state.coverAlpha = 1f
@@ -175,6 +208,11 @@ class TurnController(
     private fun commitSwitch() {
         phase = Phase.Waiting
         waitingSince = SystemClock.uptimeMillis()
+        if (towards != 0f) state.landscapeRest = towards
+        // The system's own turning animation would play on top of ours as a second spin.
+        activity.window.attributes = activity.window.attributes.apply {
+            rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT
+        }
         // The display turns against the hand: clockwise (+90) shows reverse landscape.
         activity.requestedOrientation = when {
             towards > 0f -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
@@ -192,6 +230,9 @@ class TurnController(
 
     private fun finishReveal() {
         phase = Phase.Rest
+        rest = displayRest()
+        state.restDegrees = rest
+        state.angle = rest
         state.visible = false
         state.coverAlpha = 1f
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED

@@ -422,4 +422,7 @@
     <string name="settings_outline_transition_off">Os planos de fundo mudam com a transição de sempre</string>
     <string name="settings_outline_subject">O assunto</string>
     <string name="settings_outline_background">O plano de fundo</string>
+    <string name="outline_preparing">Preparando a transição por contorno  %1$d / %2$d</string>
+    <string name="outline_waiting_model">Aguardando o download do modelo de profundidade</string>
+    <string name="wallpaper_deck_manage">Gerenciar</string>
 </resources>

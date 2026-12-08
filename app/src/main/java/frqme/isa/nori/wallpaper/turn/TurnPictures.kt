@@ -78,7 +78,7 @@ internal object TurnPictureLoader {
         return open(context, uri)?.use { BitmapFactory.decodeStream(it, null, options) }
     }
 
-    private fun firstFrame(context: Context, uri: Uri): Bitmap? {
+    internal fun firstFrame(context: Context, uri: Uri): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, uri)

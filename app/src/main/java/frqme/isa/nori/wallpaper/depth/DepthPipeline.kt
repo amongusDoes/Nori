@@ -41,8 +41,36 @@ object DepthPipeline {
     suspend fun cutout(context: Context, uri: Uri): DepthSegmentResult = withContext(Dispatchers.IO) {
         val key = DepthCache.keyFor(context, uri)
         if (key != null) DepthCache.read(context, key)?.let { return@withContext it }
-
         val work = decode(context, uri) ?: throw IllegalStateException("Could not read that wallpaper")
+        val result = process(work)
+        if (key != null) DepthCache.write(context, key, result)
+        result
+    }
+
+    /** The cutout of a single frame (a video's first frame, a bundled image). Not cached here. */
+    suspend fun cutoutOfFrame(frame: Bitmap): DepthSegmentResult = withContext(Dispatchers.IO) {
+        val scaled = scaleDown(frame, WORK_EDGE)
+        val work = if (scaled.config == Bitmap.Config.ARGB_8888) scaled else scaled.copy(Bitmap.Config.ARGB_8888, false)
+        process(work)
+    }
+
+    /** Asks Google Play services to fetch the subject model now, so it is there when it is needed. */
+    fun requestModel(context: Context) {
+        runCatching {
+            val segmenter = SubjectSegmentation.getClient(
+                SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build(),
+            )
+            com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(context)
+                .installModules(
+                    com.google.android.gms.common.moduleinstall.ModuleInstallRequest.newBuilder()
+                        .addApi(segmenter)
+                        .build(),
+                )
+                .addOnCompleteListener { runCatching { segmenter.close() } }
+        }
+    }
+
+    private fun process(work: Bitmap): DepthSegmentResult {
         val width = work.width
         val height = work.height
         val pixels = IntArray(width * height)
@@ -53,20 +81,17 @@ object DepthPipeline {
             .enableForegroundBitmap()
             .build()
         var segmenter: SubjectSegmenter? = null
-        val result: DepthSegmentResult
         try {
             segmenter = SubjectSegmentation.getClient(options)
             Tasks.await(segmenter.getInitTask())
             val probability = look(segmenter, work)
-                ?: throw IllegalStateException("No cutout was returned")
+                ?: throw NoSubjectException("No cutout was returned")
             secondLook(segmenter, work, probability)
-            result = build(pixels, width, height, probability)
+            return build(pixels, width, height, probability)
         } finally {
             runCatching { segmenter?.close() }
             work.recycle()
         }
-        if (key != null) DepthCache.write(context, key, result)
-        result
     }
 
     /** The model's confidence per pixel of [bitmap], or null when it gave none. */
@@ -206,7 +231,7 @@ object DepthPipeline {
                 }
             }
         }
-        if (maxX < 0) throw IllegalStateException("No clear subject found")
+        if (maxX < 0) throw NoSubjectException("No clear subject found")
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         bitmap.setPixels(out, 0, w, 0, 0, w, h)
         return DepthSegmentResult(
@@ -313,3 +338,6 @@ internal object DepthCache {
         }
     }
 }
+
+/** The picture holds no subject the model could find, as opposed to the model failing to run. */
+class NoSubjectException(message: String) : IllegalStateException(message)

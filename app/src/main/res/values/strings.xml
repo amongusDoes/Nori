@@ -377,4 +377,7 @@
     <string name="settings_outline_transition_off">Wallpapers change with the usual reveal</string>
     <string name="settings_outline_subject">The subject</string>
     <string name="settings_outline_background">The background</string>
+    <string name="outline_preparing">Preparing outline transition  %1$d / %2$d</string>
+    <string name="outline_waiting_model">Waiting for the depth model to download</string>
+    <string name="wallpaper_deck_manage">Manage</string>
 </resources>

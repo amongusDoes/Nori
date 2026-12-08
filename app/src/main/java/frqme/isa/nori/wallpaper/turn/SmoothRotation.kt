@@ -1,5 +1,6 @@
 package frqme.isa.nori.wallpaper.turn
 
+import androidx.compose.runtime.LaunchedEffect
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -132,6 +133,11 @@ fun SmoothRotation(
         }
     }
 
+    // A switch has happened when the window changes shape; see TurnController.onWindowShape.
+    LaunchedEffect(windowSize, controller) {
+        controller.onWindowShape(windowSize.width > windowSize.height)
+    }
+
     // Where the display stands: rotation is not a configuration change when only the side flips.
     DisposableEffect(view, controller) {
         val displays = context.getSystemService(DisplayManager::class.java)
@@ -159,7 +165,10 @@ fun SmoothRotation(
                     }
                 },
         ) {
-            val rotation = state.restDegrees - state.angle
+            // The window's own shape decides which side the display stands on, so the picture is
+            // never drawn for the wrong one for a frame while a callback catches up.
+            val standing = if (size.width > size.height) state.landscapeRest else 0f
+            val rotation = standing - state.angle
             val weight = TurnMath.landscapeWeight(state.angle)
             drawTurned(ready.portrait, rotation, 1f)
             if (weight > 0.002f) drawTurned(ready.landscape, rotation, weight)

@@ -6,8 +6,19 @@ import android.graphics.Matrix
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asImageBitmap
@@ -26,15 +39,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import frqme.isa.nori.R
 import frqme.isa.nori.settings.OutlineReveal
 import frqme.isa.nori.settings.OutlineSubject
 import frqme.isa.nori.wallpaper.WallpaperPreset
 import frqme.isa.nori.wallpaper.WallpaperSource
+import frqme.isa.nori.wallpaper.depth.DepthPipeline
 import frqme.isa.nori.wallpaper.turn.TurnPictureLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -61,9 +78,9 @@ private class OutlineRun(
  * rest of the picture follows. It runs over the whole screen (so the old home content steps aside
  * at once), ends on the new picture, and fades out onto the new home screen. A touch skips ahead.
  *
- * It only plays when the new picture's maps already exist (they are built in the background while
- * the setting is on), the screen has the same shape before and after, and the picture is shown in
- * Fill mode. Otherwise the change keeps its usual reveal.
+ * It plays when the new picture's maps already exist (they are built in the background while the
+ * setting is on, with a small progress pill), the screen has the same shape before and after, and
+ * the picture is shown in Fill mode. Otherwise the change keeps its usual reveal.
  */
 @Composable
 fun OutlineWallpaperChange(
@@ -128,6 +145,7 @@ fun OutlineWallpaperChange(
             run = null
             return@LaunchedEffect
         }
+        OutlineReadiness.mark(preset.id, mw, mh)
         val style = when (subjectNow) {
             OutlineSubject.RANDOM -> Random.nextInt(4)
             else -> subjectNow.ordinal - 1
@@ -168,35 +186,44 @@ fun OutlineWallpaperChange(
         coverAlpha = 1f
     }
 
-    val current = run ?: return
-    val lineWidth = with(density) { 3.2.dp.toPx() }
-    val rig = remember(current, windowSize, ink) {
-        val maps = current.maps
-        val newBitmap = current.new
-        if (maps == null || newBitmap == null) null else runCatching { OutlineRig.create(current, newBitmap, maps, windowSize, ink, lineWidth) }.getOrNull()
-    }
-    val oldImage = remember(current.old) { current.old.asImageBitmap() }
-    Box(
-        modifier
-            .fillMaxSize()
-            // Not interactive: a touch only skips ahead, and nothing reaches the screen below.
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        if (event.changes.any { it.pressed }) skip = true
-                        event.changes.forEach { it.consume() }
+    val current = run
+    Box(modifier.fillMaxSize()) {
+        if (current == null) ProgressPill(Modifier.align(Alignment.TopCenter))
+        if (current != null) {
+            val lineWidth = with(density) { 3.2.dp.toPx() }
+            val rig = remember(current, windowSize, ink) {
+                val maps = current.maps
+                val newBitmap = current.new
+                if (maps == null || newBitmap == null) {
+                    null
+                } else {
+                    runCatching { OutlineRig.create(current, newBitmap, maps, windowSize, ink, lineWidth) }.getOrNull()
+                }
+            }
+            val oldImage = remember(current.old) { current.old.asImageBitmap() }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    // Not interactive: a touch only skips ahead, and nothing reaches the screen below.
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                if (event.changes.any { it.pressed }) skip = true
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    },
+            ) {
+                Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha }) {
+                    val shader = rig
+                    if (shader == null) {
+                        drawImage(oldImage)
+                    } else {
+                        shader.draw(progress)
+                        drawRect(brush = ShaderBrush(shader.shader))
                     }
                 }
-            },
-    ) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha }) {
-            val shader = rig
-            if (shader == null) {
-                drawImage(oldImage)
-            } else {
-                shader.draw(progress)
-                drawRect(brush = ShaderBrush(shader.shader))
             }
         }
     }
@@ -264,6 +291,48 @@ private class OutlineRig(val shader: RuntimeShader) {
     }
 }
 
+/** A small pill under the status bar while pictures are being prepared. */
+@Composable
+private fun ProgressPill(modifier: Modifier = Modifier) {
+    if (!OutlineProgress.active) return
+    val text = if (OutlineProgress.waitingForModel) {
+        stringResource(R.string.outline_waiting_model)
+    } else {
+        stringResource(R.string.outline_preparing, OutlineProgress.done, OutlineProgress.total)
+    }
+    val fraction = if (OutlineProgress.total > 0) {
+        (OutlineProgress.done.toFloat() / OutlineProgress.total).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    Row(
+        modifier
+            .statusBarsPadding()
+            .padding(top = 10.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.66f))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .width(36.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color.White.copy(alpha = 0.22f)),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(fraction)
+                    .background(Color.White),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(text = text, color = Color.White, fontSize = 12.sp)
+    }
+}
+
 /** Builds maps for the pictures that lack them, one at a time, at low priority, while the home screen is visible. */
 @Composable
 private fun OutlinePreparer(enabled: Boolean, presets: List<WallpaperPreset>, windowSize: IntSize) {
@@ -271,19 +340,47 @@ private fun OutlinePreparer(enabled: Boolean, presets: List<WallpaperPreset>, wi
     val owner = LocalLifecycleOwner.current
     val signature = presets.map { it.id }
     LaunchedEffect(enabled, signature, windowSize) {
-        if (!enabled || windowSize.width <= 0) return@LaunchedEffect
+        if (!enabled || windowSize.width <= 0) {
+            OutlineProgress.active = false
+            return@LaunchedEffect
+        }
         val (mw, mh) = OutlineMapBuilder.mapSize(windowSize.width, windowSize.height)
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             withContext(Dispatchers.Default) {
                 val before = android.os.Process.getThreadPriority(android.os.Process.myTid())
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
                 try {
+                    // What is already built is ready for a change straight away.
+                    val pending = ArrayList<WallpaperPreset>()
                     for (preset in presets) {
+                        when (OutlineMapStore.status(context, preset.source, mw, mh)) {
+                            Prepared.READY -> OutlineReadiness.mark(preset.id, mw, mh)
+                            Prepared.NONE, Prepared.UNSUPPORTED -> Unit
+                            else -> if (OutlineMapStore.supports(preset.source)) pending.add(preset)
+                        }
+                    }
+                    if (pending.isEmpty()) {
+                        OutlineProgress.active = false
+                        return@withContext
+                    }
+                    OutlineProgress.total = pending.size
+                    OutlineProgress.done = 0
+                    OutlineProgress.waitingForModel = false
+                    OutlineProgress.active = true
+                    // Ask Google Play services for the subject model up front; the first picture needs it.
+                    DepthPipeline.requestModel(context)
+                    for (preset in pending) {
                         if (!isActive) break
-                        runCatching { OutlineMapStore.prepare(context, preset.source, mw, mh) }
+                        when (OutlineMapStore.prepare(context, preset.source, mw, mh)) {
+                            Prepared.READY -> OutlineReadiness.mark(preset.id, mw, mh)
+                            Prepared.FAILED -> OutlineProgress.waitingForModel = OutlineMapStore.modelPending
+                            else -> Unit
+                        }
+                        OutlineProgress.done += 1
                         delay(250)
                     }
                 } finally {
+                    OutlineProgress.active = false
                     android.os.Process.setThreadPriority(before)
                 }
             }

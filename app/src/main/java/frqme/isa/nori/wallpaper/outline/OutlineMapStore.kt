@@ -10,40 +10,72 @@ import android.net.Uri
 import frqme.isa.nori.wallpaper.WallpaperSource
 import frqme.isa.nori.wallpaper.depth.DepthCache
 import frqme.isa.nori.wallpaper.depth.DepthPipeline
+import frqme.isa.nori.wallpaper.depth.NoSubjectException
+import frqme.isa.nori.wallpaper.turn.TurnPictureLoader
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.nio.ByteBuffer
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import kotlin.math.max
 
+internal enum class Prepared { READY, NONE, FAILED, UNSUPPORTED }
+
 /**
- * Outline maps per picture and screen shape, kept in the cache folder. A picture without a clear
- * subject leaves a marker so it is not tried again. The cache can be cleared by the system; the
- * maps are simply built again in the background.
+ * Outline maps per picture and screen shape, kept in the cache folder. A picture with no clear
+ * subject leaves a marker so it is not tried again; a picture that merely failed (for instance
+ * while the subject model is still downloading) leaves nothing and is tried again later.
  */
 internal object OutlineMapStore {
-    private const val VERSION = 1
+    private const val VERSION = 2
     private const val KEEP = 40
+
+    /** Pictures that failed for a reason that will not go away; not retried this run. */
+    private val failed = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile
+    var modelPending = false
+        private set
 
     private fun dir(context: Context): File = File(context.cacheDir, "outline-maps").also { it.mkdirs() }
 
-    /** The picture's own file and the file its subject mask comes from, or null for pictures with no subject. */
-    private fun sourceOf(source: WallpaperSource): Pair<Uri, Uri?>? = when (source) {
-        is WallpaperSource.ImageUri -> source.uri to null
-        is WallpaperSource.DepthImage -> source.backgroundUri to source.cutoutUri
-        else -> null
+    /** Pictures that can have a subject: stills, depth wallpapers, videos (their first frame), bundled images. */
+    fun supports(source: WallpaperSource): Boolean = when (source) {
+        is WallpaperSource.ImageUri, is WallpaperSource.DepthImage, is WallpaperSource.VideoUri, is WallpaperSource.Resource -> true
+        else -> false
+    }
+
+    private fun sha1(text: String): String =
+        MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Our own copies never change under the same name, so path, size and time stand for the content. */
+    private fun fileIdentity(context: Context, uri: Uri): String? {
+        if (uri.scheme == "file") {
+            val file = File(uri.path ?: return null)
+            return sha1("${file.path}|${file.length()}|${file.lastModified()}")
+        }
+        return DepthCache.keyFor(context, uri)
     }
 
     private fun key(context: Context, source: WallpaperSource, mw: Int, mh: Int): String? {
-        val (picture, _) = sourceOf(source) ?: return null
-        val base = DepthCache.keyFor(context, picture) ?: return null
-        return "${base}_${mw}x${mh}_v$VERSION"
+        val identity = when (source) {
+            is WallpaperSource.ImageUri -> fileIdentity(context, source.uri)
+            is WallpaperSource.DepthImage -> fileIdentity(context, source.backgroundUri)
+            is WallpaperSource.VideoUri -> fileIdentity(context, source.uri)
+            is WallpaperSource.Resource -> "res-${source.resId}"
+            else -> null
+        } ?: return null
+        return "${identity}_${mw}x${mh}_v$VERSION"
     }
 
-    /** True when maps, or the note that there is no subject, already exist. */
-    fun settled(context: Context, source: WallpaperSource, mw: Int, mh: Int): Boolean {
-        val key = key(context, source, mw, mh) ?: return true
-        return File(dir(context), "$key.map").isFile || File(dir(context), "$key.none").isFile
+    /** READY or NONE when already settled, null when it still has to be tried. */
+    fun status(context: Context, source: WallpaperSource, mw: Int, mh: Int): Prepared? {
+        val key = key(context, source, mw, mh) ?: return Prepared.UNSUPPORTED
+        if (File(dir(context), "$key.map").isFile) return Prepared.READY
+        if (File(dir(context), "$key.none").isFile) return Prepared.NONE
+        return null
     }
 
     fun load(context: Context, source: WallpaperSource, mw: Int, mh: Int): OutlineMaps? = runCatching {
@@ -68,25 +100,42 @@ internal object OutlineMapStore {
         OutlineMaps(w, h, field, order, cx, cy)
     }.getOrNull()
 
-    /** Builds and stores the maps unless they exist. Heavy; call off the main thread. */
-    suspend fun prepare(context: Context, source: WallpaperSource, mw: Int, mh: Int) {
-        val key = key(context, source, mw, mh) ?: return
-        if (settled(context, source, mw, mh)) return
+    /** The subject mask of a picture, as a bitmap whose alpha is the subject. Heavy; off the main thread. */
+    private suspend fun maskBitmap(context: Context, source: WallpaperSource): Bitmap? = when (source) {
+        is WallpaperSource.ImageUri -> DepthPipeline.cutout(context, source.uri).cutout
+        is WallpaperSource.DepthImage -> DepthPipeline.open(context, source.cutoutUri)?.use { BitmapFactory.decodeStream(it) }
+        // The same first frame the transition shows, so the outline lies on what is on screen.
+        is WallpaperSource.VideoUri -> TurnPictureLoader.firstFrame(context, source.uri)?.let { DepthPipeline.cutoutOfFrame(it).cutout }
+        is WallpaperSource.Resource -> BitmapFactory.decodeResource(context.resources, source.resId)?.let { DepthPipeline.cutoutOfFrame(it).cutout }
+        else -> null
+    }
+
+    /** Builds and stores the maps unless they are settled. Heavy; call off the main thread. */
+    suspend fun prepare(context: Context, source: WallpaperSource, mw: Int, mh: Int): Prepared {
+        val key = key(context, source, mw, mh) ?: return Prepared.UNSUPPORTED
+        status(context, source, mw, mh)?.let { return it }
+        if (key in failed) return Prepared.FAILED
         val directory = dir(context)
-        val (picture, cutoutFile) = sourceOf(source) ?: return
-        val maps = runCatching {
-            val cutout: Bitmap = if (cutoutFile != null) {
-                DepthPipeline.open(context, cutoutFile)?.use { BitmapFactory.decodeStream(it) }
-                    ?: return
-            } else {
-                DepthPipeline.cutout(context, picture).cutout
-            }
-            val alpha = fittedAlpha(cutout, mw, mh)
-            OutlineMapBuilder.build(alpha, mw, mh, key.hashCode().toLong())
-        }.getOrNull()
+        val maps: OutlineMaps? = try {
+            val mask = maskBitmap(context, source) ?: throw IllegalStateException("The picture could not be read")
+            OutlineMapBuilder.build(fittedAlpha(mask, mw, mh), mw, mh, key.hashCode().toLong())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (none: NoSubjectException) {
+            null
+        } catch (failure: Exception) {
+            val message = failure.message.orEmpty()
+            modelPending = message.contains("module", ignoreCase = true) ||
+                message.contains("download", ignoreCase = true) ||
+                message.contains("Google Play services", ignoreCase = true)
+            // A model still on its way will be there next time; anything else will not change.
+            if (!modelPending) failed.add(key)
+            return Prepared.FAILED
+        }
+        modelPending = false
         if (maps == null) {
             File(directory, "$key.none").writeText("")
-            return
+            return Prepared.NONE
         }
         val buffer = ByteBuffer.allocate(20 + maps.width * maps.height * 8)
         buffer.putInt(VERSION).putInt(maps.width).putInt(maps.height).putFloat(maps.centerX).putFloat(maps.centerY)
@@ -96,17 +145,18 @@ internal object OutlineMapStore {
         }
         GZIPOutputStream(File(directory, "$key.map").outputStream().buffered()).use { it.write(buffer.array()) }
         trim(directory)
+        return Prepared.READY
     }
 
     /** The mask as the home screen's Fill mode shows the picture: scaled to cover, centred. */
-    private fun fittedAlpha(cutout: Bitmap, mw: Int, mh: Int): FloatArray {
+    private fun fittedAlpha(mask: Bitmap, mw: Int, mh: Int): FloatArray {
         val out = Bitmap.createBitmap(mw, mh, Bitmap.Config.ARGB_8888)
-        val scale = max(mw.toFloat() / cutout.width, mh.toFloat() / cutout.height)
+        val scale = max(mw.toFloat() / mask.width, mh.toFloat() / mask.height)
         val matrix = Matrix().apply {
             postScale(scale, scale)
-            postTranslate((mw - cutout.width * scale) / 2f, (mh - cutout.height * scale) / 2f)
+            postTranslate((mw - mask.width * scale) / 2f, (mh - mask.height * scale) / 2f)
         }
-        Canvas(out).drawBitmap(cutout, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
+        Canvas(out).drawBitmap(mask, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
         val pixels = IntArray(mw * mh)
         out.getPixels(pixels, 0, mw, 0, 0, mw, mh)
         out.recycle()
