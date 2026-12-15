@@ -52,7 +52,7 @@ class TurnController(
     private val scope: CoroutineScope,
 ) : SensorEventListener {
 
-    private enum class Phase { Rest, Following, Settling, Cancelling, Waiting, Revealing }
+    private enum class Phase { Rest, Following, Settling, Cancelling, Waiting, Syncing, Revealing }
 
     private val sensors = activity.getSystemService(SensorManager::class.java)
     private val sensor: Sensor? =
@@ -64,6 +64,9 @@ class TurnController(
     /** True while a turn may start: home idle, both pictures ready, auto-rotate on. */
     var allowed: () -> Boolean = { false }
 
+    /** True when the wallpaper for the display standing at [rest] (0 or +-90) is in memory and will draw at once. */
+    var wallpaperReady: (Float) -> Boolean = { true }
+
     private var phase = Phase.Rest
     private var rest = 0f
     private var towards = 0f
@@ -73,6 +76,8 @@ class TurnController(
     private var fast = false
     private var frames: Job? = null
     private var waitingSince = 0L
+    private var syncSince = 0L
+    private var frameCommitted = false
     private var revealStart = 0L
 
     // Without a gravity sensor the accelerometer is smoothed instead.
@@ -121,17 +126,21 @@ class TurnController(
                 state.angle = towards
                 startReveal()
             }
-            phase == Phase.Rest || phase == Phase.Revealing -> {
+            phase == Phase.Rest || phase == Phase.Syncing || phase == Phase.Revealing -> {
                 rest = degrees
                 state.restDegrees = degrees
                 if (phase == Phase.Rest) state.angle = degrees
             }
             else -> {
-                // The display moved on its own mid-turn: put the picture where it now stands.
+                // Android switched the display by itself mid-turn (the hold arrived late). Finish the
+                // turn into the side it chose: the picture is already on its way there, and springing
+                // back to where it started would be a second spin.
+                if (degrees == rest) return
                 rest = degrees
-                state.restDegrees = degrees
+                towards = degrees
                 target = degrees
-                phase = Phase.Cancelling
+                state.restDegrees = degrees
+                phase = Phase.Settling
                 ensureFrames()
             }
         }
@@ -190,7 +199,8 @@ class TurnController(
         if (rest != 0f && rest != 180f) state.landscapeRest = rest
         state.restDegrees = rest
         state.angle = rest
-        state.coverAlpha = 1f
+        // The cover fades in (see tick) instead of cutting the home content away at once.
+        state.coverAlpha = 0f
         state.visible = true
         // Held for the whole turn: a switch halfway would stall the picture.
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
@@ -206,13 +216,20 @@ class TurnController(
     }
 
     private fun commitSwitch() {
+        if (towards != 0f) state.landscapeRest = towards
+        if (displayRest() == towards) {
+            // The display already stands on this side (Android got there first): nothing to wait for.
+            rest = towards
+            motion = TurnMath.Motion(towards, 0f)
+            state.restDegrees = rest
+            state.angle = towards
+            startReveal()
+            return
+        }
         phase = Phase.Waiting
         waitingSince = SystemClock.uptimeMillis()
-        if (towards != 0f) state.landscapeRest = towards
-        // The system's own turning animation would play on top of ours as a second spin.
-        activity.window.attributes = activity.window.attributes.apply {
-            rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT
-        }
+        // The system's own turning animation is switched off well before this point (see
+        // SmoothRotation): a window attribute set now reaches the system after the request below.
         // The display turns against the hand: clockwise (+90) shows reverse landscape.
         activity.requestedOrientation = when {
             towards > 0f -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
@@ -222,9 +239,14 @@ class TurnController(
     }
 
     private fun startReveal() {
-        phase = Phase.Revealing
-        // A beat for the new layout to be laid out under the overlay.
-        revealStart = SystemClock.uptimeMillis() + REVEAL_DELAY_MS
+        phase = Phase.Syncing
+        syncSince = SystemClock.uptimeMillis()
+        frameCommitted = false
+        // Nothing is revealed until the window has really drawn a frame in this orientation and the
+        // wallpaper under the picture is ready; a fixed delay would be a guess at both.
+        val decor = activity.window.decorView
+        decor.viewTreeObserver.registerFrameCommitCallback { frameCommitted = true }
+        decor.invalidate()
         ensureFrames()
     }
 
@@ -285,6 +307,9 @@ class TurnController(
     }
 
     private fun tick(seconds: Float) {
+        if (phase != Phase.Revealing && state.coverAlpha < 1f) {
+            state.coverAlpha = TurnMath.fadeIn(state.coverAlpha, seconds, FADE_IN_SECONDS)
+        }
         when (phase) {
             Phase.Following, Phase.Settling, Phase.Cancelling -> {
                 val omega = if (phase == Phase.Following) FOLLOW_RATE else FINISH_RATE
@@ -298,6 +323,13 @@ class TurnController(
                 if (SystemClock.uptimeMillis() - waitingSince > WAIT_MS) {
                     target = rest
                     phase = Phase.Cancelling
+                }
+            }
+            Phase.Syncing -> {
+                val waited = SystemClock.uptimeMillis() - syncSince
+                if (TurnMath.revealReady(frameCommitted, wallpaperReady(rest), waited, SYNC_LIMIT_MS)) {
+                    revealStart = SystemClock.uptimeMillis() + SETTLE_MS
+                    phase = Phase.Revealing
                 }
             }
             Phase.Revealing -> {
@@ -316,7 +348,9 @@ class TurnController(
         const val FOLLOW_RATE = 15f
         const val FINISH_RATE = 18f
         const val WAIT_MS = 1400L
-        const val REVEAL_DELAY_MS = 140L
+        const val SYNC_LIMIT_MS = 900L
+        const val SETTLE_MS = 40L
         const val REVEAL_MS = 280L
+        const val FADE_IN_SECONDS = 0.14f
     }
 }

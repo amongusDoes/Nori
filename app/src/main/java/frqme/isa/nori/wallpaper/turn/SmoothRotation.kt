@@ -1,5 +1,6 @@
 package frqme.isa.nori.wallpaper.turn
 
+import frqme.isa.nori.wallpaper.WallpaperBitmapCache
 import androidx.compose.runtime.LaunchedEffect
 import android.app.Activity
 import android.content.Context
@@ -104,12 +105,30 @@ fun SmoothRotation(
     )
     controller.allowed = { turnAllowed }
 
-    // The system's own rotation animation would play on top of the level picture as a second jump.
-    DisposableEffect(activity) {
+    // Both orientations' wallpapers are decoded ahead of time, so the first frame after a switch
+    // already has its picture, and the reveal knows when the wallpaper under it is ready.
+    LaunchedEffect(portrait?.source, landscape?.source) {
+        portrait?.let { WallpaperBitmapCache.warm(context, it.source) }
+        landscape?.let { WallpaperBitmapCache.warm(context, it.source) }
+    }
+    val wallpaperReady by rememberUpdatedState<(Float) -> Boolean> { standing ->
+        WallpaperBitmapCache.isReady(if (standing != 0f) landscape else portrait)
+    }
+    controller.wallpaperReady = { standing -> wallpaperReady(standing) }
+
+    // The system's own rotation animation would play on top of the level picture as a second spin,
+    // so it is switched off - but only while a turn can be covered by the picture. Anywhere else a
+    // rotation keeps its normal animation instead of cutting to a black frame. It is set while a turn
+    // is merely possible, long before one starts: an attribute set at the moment of the switch reaches
+    // the system after the request that rotates the screen.
+    val jumpCut = (canTurn && autoRotate && pictures != null && landscapeFit == WallpaperFit.FILL) || state.visible
+    DisposableEffect(activity, jumpCut) {
         val window = activity.window
         val before = window.attributes.rotationAnimation
-        window.attributes = window.attributes.apply {
-            rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT
+        if (jumpCut) {
+            window.attributes = window.attributes.apply {
+                rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT
+            }
         }
         onDispose {
             window.attributes = window.attributes.apply { rotationAnimation = before }

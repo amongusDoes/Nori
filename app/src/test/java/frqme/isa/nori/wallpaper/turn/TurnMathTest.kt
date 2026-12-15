@@ -118,4 +118,28 @@ class TurnMathTest {
         assertEquals(-90f, TurnMath.restDegrees(1), 0f)
         assertEquals(90f, TurnMath.restDegrees(3), 0f)
     }
+
+    @Test
+    fun theRevealWaitsForBothTheFrameAndTheWallpaper() {
+        assertFalse(TurnMath.revealReady(frameCommitted = false, wallpaperReady = true, waitedMillis = 100, limitMillis = 900))
+        assertFalse(TurnMath.revealReady(frameCommitted = true, wallpaperReady = false, waitedMillis = 100, limitMillis = 900))
+        assertTrue(TurnMath.revealReady(frameCommitted = true, wallpaperReady = true, waitedMillis = 100, limitMillis = 900))
+    }
+
+    @Test
+    fun theRevealStartsAnywayAfterTheLimit() {
+        assertTrue(TurnMath.revealReady(frameCommitted = false, wallpaperReady = false, waitedMillis = 900, limitMillis = 900))
+    }
+
+    @Test
+    fun theFadeInReachesOneAndStaysThere() {
+        var alpha = 0f
+        var previous = 0f
+        repeat(30) {
+            alpha = TurnMath.fadeIn(alpha, 1f / 60f, 0.14f)
+            assertTrue(alpha >= previous)
+            previous = alpha
+        }
+        assertEquals(1f, alpha, 0f)
+    }
 }

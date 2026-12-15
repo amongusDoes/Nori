@@ -1,5 +1,7 @@
 package frqme.isa.nori.wallpaper
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -104,16 +106,14 @@ private fun StillImageWallpaper(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val bitmap = remember(uri, context) {
-        runCatching {
-            val stream = if (uri.scheme == "file") {
-                uri.path?.let { java.io.FileInputStream(it) }
-            } else {
-                context.contentResolver.openInputStream(uri)
-            }
-            stream?.use { input -> BitmapFactory.decodeStream(input) }
-        }.getOrNull()?.asImageBitmap()
+    // Decoded off the main thread and kept in memory (see WallpaperBitmapCache). A picture decoded
+    // here, inside composition, would hold the whole frame back, and after a rotation that frame
+    // is what the screen is waiting for.
+    val shown = remember(uri) { mutableStateOf(WallpaperBitmapCache.peek(uri)) }
+    LaunchedEffect(uri) {
+        if (shown.value == null) shown.value = WallpaperBitmapCache.load(context, uri)
     }
+    val bitmap = shown.value
 
     if (bitmap != null && fit == WallpaperFit.FIT) {
         // Whole image, centered, over a dimmed + blurred copy that fills the gaps.

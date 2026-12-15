@@ -112,6 +112,17 @@ object TurnMath {
     /** How much of the landscape picture shows when the picture stands at [angle]. */
     fun landscapeWeight(angle: Float): Float = smoothstep(FADE_FROM, FADE_TO, abs(angle) / SIDE)
 
+    /**
+     * The overlay may start to fade away once the window has drawn a frame in the new orientation
+     * and the wallpaper under it is ready, or once waiting has gone on too long.
+     */
+    fun revealReady(frameCommitted: Boolean, wallpaperReady: Boolean, waitedMillis: Long, limitMillis: Long): Boolean =
+        (frameCommitted && wallpaperReady) || waitedMillis >= limitMillis
+
+    /** One step of a linear fade up to 1 over [duration] seconds. */
+    fun fadeIn(current: Float, seconds: Float, duration: Float): Float =
+        if (duration <= 0f) 1f else (current + seconds / duration).coerceAtMost(1f)
+
     /** Where the display stands, from Surface.ROTATION_* (0, 1, 2, 3). */
     fun restDegrees(surfaceRotation: Int): Float = when (surfaceRotation) {
         1 -> -SIDE
